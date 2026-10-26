@@ -12,7 +12,10 @@ import {
   Textarea,
   useConfirm,
 } from '@sk-web-gui/react';
-import { isSupportErrandWriteConflict } from '@supportmanagement/services/support-errand-write-error';
+import {
+  isSupportErrandWriteConflict,
+  supportErrandRefusalMessage,
+} from '@supportmanagement/services/support-errand-write-error';
 import { isAxiosError } from 'axios';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 
@@ -321,6 +324,8 @@ export function AvvikelseMeasureDecisionDialog({
 }
 
 function decisionSaveError(cause: unknown): string {
+  const refusal = supportErrandRefusalMessage(cause);
+  if (refusal) return refusal;
   switch (isAxiosError(cause) ? cause.response?.status : undefined) {
     case 400:
       return 'Beslutet kunde inte godkännas. Kontrollera valet, kommentaren och datumen. Dina uppgifter finns kvar.';

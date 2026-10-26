@@ -64,7 +64,7 @@ describe('SupportFollowUpService', () => {
   });
 
   it('is only offered where the IAF/VOF investigation can be served', async () => {
-    await expect(setup({ withPolicy: false }).service.read(mockMunicipalityId, period, mockUser())).rejects.toMatchObject({ status: 409 });
+    await expect(setup({ withPolicy: false }).service.read(mockMunicipalityId, period, mockUser())).rejects.toMatchObject({ status: 503 });
     await expect(setup({ state: 'unavailable' }).service.read(mockMunicipalityId, period, mockUser())).rejects.toMatchObject({ status: 503 });
   });
 });

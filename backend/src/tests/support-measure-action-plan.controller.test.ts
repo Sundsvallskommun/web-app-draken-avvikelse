@@ -140,7 +140,7 @@ describe('SupportMeasureActionPlanController', () => {
     const { controller, apiService } = makeController({ measures: [] });
 
     await expect(create(controller, resDouble())).rejects.toMatchObject({
-      status: 409,
+      status: 422,
       message: 'Det finns inga åtgärder att ta med i handlingsplanen.',
     });
     expect(apiService.post).not.toHaveBeenCalled();
@@ -150,7 +150,7 @@ describe('SupportMeasureActionPlanController', () => {
   it('follows the errand status rule for measure writes', async () => {
     const { controller, apiService } = makeController({ status: 'SOLVED' });
 
-    await expect(create(controller, resDouble())).rejects.toMatchObject({ status: 409 });
+    await expect(create(controller, resDouble())).rejects.toMatchObject({ status: 422 });
     expect(apiService.get).toHaveBeenCalledTimes(1);
     expect(apiService.post).not.toHaveBeenCalled();
   });

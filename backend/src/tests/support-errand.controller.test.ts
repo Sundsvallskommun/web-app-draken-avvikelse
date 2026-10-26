@@ -982,7 +982,7 @@ describe('SupportErrandController', () => {
           withSeen({ channel: 'WEB_UI' }, { status: 'ONGOING', channel: 'ESERVICE' }),
           mockRes(),
         ),
-      ).rejects.toMatchObject({ status: 409, message: expect.stringContaining('channel') });
+      ).rejects.toMatchObject({ status: 422, message: expect.stringContaining('Kanalen') });
       expect(api.patch).not.toHaveBeenCalled();
     });
 
@@ -1091,8 +1091,8 @@ describe('SupportErrandController', () => {
       api.get.mockResolvedValue({ data: { version: 7, status: 'SOLVED' }, headers: { etag: '"7"' }, message: 'success' });
 
       await expect(controller.updateSupportErrand(mockReq(), mockSupportErrandId, withSeen({ title: 'x' }), mockRes())).rejects.toMatchObject({
-        status: 409,
-        message: 'Support errand status does not allow generic changes',
+        status: 422,
+        message: 'Ärendet är avslutat och kan inte ändras.',
       });
       expect(api.patch).not.toHaveBeenCalled();
     });
@@ -1199,8 +1199,8 @@ describe('SupportErrandController', () => {
           mockRes(),
         ),
       ).rejects.toMatchObject({
-        status: 409,
-        message: 'Use the investigation classification endpoint to update classification and labels',
+        status: 400,
+        message: 'Klassificering och etiketter sparas med utredningens kategorisering, inte med ärendets egna fält.',
       });
       expect(api.patch).not.toHaveBeenCalled();
     });
@@ -1436,7 +1436,7 @@ describe('SupportErrandController', () => {
 
       await expect(
         controller.becomeAdminForSupportErrand(mockReq(), mockSupportErrandId, withSeen({ assignedUserId: mockAdUsername }), mockRes()),
-      ).rejects.toMatchObject({ status: 409, message: 'Support errand status does not allow administrator changes' });
+      ).rejects.toMatchObject({ status: 422, message: 'Ärendet är avslutat och kan inte ges till någon.' });
       expect(api.patch).not.toHaveBeenCalled();
     });
 
@@ -2077,7 +2077,7 @@ describe('updateSupportErrandClassification', () => {
   };
 
   it.each([
-    ['generic-errand', 409, 'Investigation does not own classification for this application'],
+    ['generic-errand', 503, 'Kategoriseringen kan inte sparas här. Kontakta support.'],
     ['unavailable', 503, 'Investigation classification ownership is temporarily unavailable'],
   ] as const)('rejects the narrow command when ownership is %s', async (owner, status, message) => {
     const { controller, api } = makeController(owner);
@@ -2106,7 +2106,7 @@ describe('updateSupportErrandClassification', () => {
 
     await expect(controller.updateSupportErrandClassification(mockReq(), mockSupportErrandId, update(), mockRes())).rejects.toMatchObject({
       status: 409,
-      message: 'Investigation document has changed since classification was edited',
+      message: 'Kategoriseringen sparades inte: någon annan har ändrat dokumentet sedan du öppnade det. Ladda om ärendet och gör om ändringen.',
     });
     expect(api.patch).not.toHaveBeenCalled();
   });
@@ -2126,8 +2126,8 @@ describe('updateSupportErrandClassification', () => {
     });
 
     await expect(controller.updateSupportErrandClassification(mockReq(), mockSupportErrandId, update(), mockRes())).rejects.toMatchObject({
-      status: 409,
-      message: 'The requested classification is incompatible with the investigation legal bases',
+      status: 422,
+      message: 'Kategoriseringen stämmer inte med valda lagrum.',
     });
     expect(api.patch).not.toHaveBeenCalled();
   });
@@ -2147,8 +2147,8 @@ describe('updateSupportErrandClassification', () => {
     ]);
 
     await expect(controller.updateSupportErrandClassification(mockReq(), mockSupportErrandId, update(), mockRes())).rejects.toMatchObject({
-      status: 409,
-      message: 'The selected investigation document does not own classification for this errand',
+      status: 422,
+      message: 'Det här dokumentet bestämmer inte ärendets kategorisering.',
     });
     expect(api.patch).not.toHaveBeenCalled();
   });
@@ -2163,8 +2163,8 @@ describe('updateSupportErrandClassification', () => {
     ]);
 
     await expect(controller.updateSupportErrandClassification(mockReq(), mockSupportErrandId, update(), mockRes())).rejects.toMatchObject({
-      status: 409,
-      message: 'Support errand status does not allow investigation classification changes',
+      status: 422,
+      message: 'Ärendet är avslutat och kan inte ändras.',
     });
     expect(api.patch).not.toHaveBeenCalled();
   });
@@ -2318,8 +2318,8 @@ describe('updateSupportErrandClassification', () => {
       const { controller, api } = setup();
 
       await expect(controller.updateSupportErrandClassification(mockReq(), mockSupportErrandId, update(), mockRes())).rejects.toMatchObject({
-        status: 409,
-        message: 'The investigation legal bases require a classification in every legal base group',
+        status: 422,
+        message: 'Välj en kategorisering för varje valt lagrum.',
       });
       expect(api.patch).not.toHaveBeenCalled();
     });

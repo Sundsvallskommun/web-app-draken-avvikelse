@@ -361,7 +361,7 @@ describe('support-errand.service', () => {
       );
       expect(() =>
         resolveSupportErrandPhaseTransition({ phases: [{ phaseId: 'received' }], status: 'SOLVED' }, phases, 'start-investigation'),
-      ).toThrow(expect.objectContaining({ status: 409 }));
+      ).toThrow(expect.objectContaining({ status: 422 }));
     });
 
     it('requires a transition id from an errand that is already in a phase', () => {
@@ -377,7 +377,7 @@ describe('support-errand.service', () => {
       expect(() => resolveSupportErrandPhaseTransition({ status: 'ONGOING' }, phases, 'start-investigation')).toThrow(
         expect.objectContaining({ status: 400 }),
       );
-      expect(() => resolveSupportErrandPhaseTransition({ status: 'ONGOING' }, [], undefined)).toThrow(expect.objectContaining({ status: 409 }));
+      expect(() => resolveSupportErrandPhaseTransition({ status: 'ONGOING' }, [], undefined)).toThrow(expect.objectContaining({ status: 503 }));
     });
 
     it('picks the first phase by phaseOrder rather than by metadata order', () => {
@@ -771,7 +771,7 @@ describe('resolveClosingPhaseId', () => {
   it('refuses to close into a phase the workflow cannot reach from the active phase', () => {
     const disconnected = chain.map(phase => (phase.id === 'decision' ? { ...phase, transitions: [] } : phase));
     expect(() => resolveClosingPhaseSteps({ phases: [{ phaseId: 'review' }] }, disconnected, 'SOLVED')).toThrow(
-      expect.objectContaining({ status: 409 }),
+      expect.objectContaining({ status: 422 }),
     );
   });
 
@@ -790,7 +790,7 @@ describe('resolveClosingPhaseId', () => {
 
   it('does not guess between several phases that allow closing', () => {
     const twoEnds: Phase[] = [...workflow, { id: 'archive', name: 'ARCHIVE', allowedStatuses: ['SOLVED'] }];
-    expect(() => resolveClosingPhaseId({ phases: [{ phaseId: 'review' }] }, twoEnds, 'SOLVED')).toThrow(expect.objectContaining({ status: 409 }));
+    expect(() => resolveClosingPhaseId({ phases: [{ phaseId: 'review' }] }, twoEnds, 'SOLVED')).toThrow(expect.objectContaining({ status: 503 }));
   });
 
   it('carries the move in the same status write that closes the errand', () => {

@@ -68,7 +68,7 @@ describe('assertSupportInvestigationClassificationContext', () => {
           document('HSL', 'SOL'),
           categories.map(classification),
         ),
-      ).toThrow('require a classification in every legal base group');
+      ).toThrow('Välj en kategorisering för varje valt lagrum');
     }
   });
 
@@ -78,7 +78,7 @@ describe('assertSupportInvestigationClassificationContext', () => {
         classification('CATEGORY/SOL_LSS'),
         classification('CATEGORY/SOL_LSS'),
       ]),
-    ).toThrow('only one classification per legal base group');
+    ).toThrow('Välj bara en kategorisering per lagrumsgrupp');
   });
 
   it('reads legal bases only from the fixed root path', () => {
@@ -86,7 +86,7 @@ describe('assertSupportInvestigationClassificationContext', () => {
       assertSupportInvestigationClassificationContext(policy, owner('default'), 'manager-document', { assessment: { legalBases: ['HSL'] } }, [
         classification('CATEGORY/HSL'),
       ]),
-    ).toThrow('must contain at least one supported legal base');
+    ).toThrow('Välj minst ett lagrum');
   });
 
   it('rejects a category owned by another legal-base branch', () => {
@@ -94,13 +94,13 @@ describe('assertSupportInvestigationClassificationContext', () => {
       assertSupportInvestigationClassificationContext(policy, owner('default'), 'manager-document', document('SOL'), [
         classification('CATEGORY/HSL'),
       ]),
-    ).toThrow('incompatible with the investigation legal bases');
+    ).toThrow('Kategoriseringen stämmer inte med valda lagrum');
     expect(() =>
       assertSupportInvestigationClassificationContext(policy, owner('default'), 'manager-document', document('SOL'), [
         classification('CATEGORY/SOL_LSS'),
         classification('CATEGORY/HSL'),
       ]),
-    ).toThrow('incompatible with the investigation legal bases');
+    ).toThrow('Kategoriseringen stämmer inte med valda lagrum');
   });
 
   it.each([document(), document('UNKNOWN'), { legalBases: [1] }])('fails closed for missing, unknown or malformed legal bases', value => {
@@ -114,7 +114,7 @@ describe('assertSupportInvestigationClassificationContext', () => {
       assertSupportInvestigationClassificationContext(policy, owner('reported-misconduct', 'social-document'), 'manager-document', document('HSL'), [
         classification('CATEGORY/HSL'),
       ]),
-    ).toThrow('does not own classification for this errand');
+    ).toThrow('Det här dokumentet bestämmer inte ärendets kategorisering');
   });
 
   it('lets LEX choose SoL, LSS or both for a reported misconduct, never HSL, even when owner keys are shared', () => {

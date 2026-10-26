@@ -175,7 +175,7 @@ test('concurrent commands save only one answer for the measure', async () => {
 test('rejects locked errands and stale measure versions before writing', async () => {
   const { api, save } = setup();
   api.parent.status = 'SOLVED';
-  await expect(save()).rejects.toMatchObject({ status: 409 });
+  await expect(save()).rejects.toMatchObject({ status: 422 });
   api.parent.status = 'ONGOING';
   await expect(save(2)).rejects.toMatchObject({ status: 412 });
   expect(api.patches).toHaveLength(0);
@@ -185,7 +185,7 @@ test('ordinary editing cannot change the execution belonging to a saved follow-u
   const { api, service, save } = setup();
   await save();
   await expect(service.update('2281', 'errand-1', 'measure-1', '"4"', { executed: '2026-09-09T00:00:00Z' }, user)).rejects.toMatchObject({
-    status: 409,
+    status: 422,
   });
   expect(api.patches).toHaveLength(1);
 });
@@ -229,7 +229,7 @@ describe('moving the end date of a measure being followed up', () => {
     async fields => {
       const { api, move } = moveTo('2026-10-15T00:00:00Z');
       api.measure = { ...api.measure, ...fields };
-      await expect(move()).rejects.toMatchObject({ status: 409 });
+      await expect(move()).rejects.toMatchObject({ status: 422 });
       expect(api.patches).toHaveLength(0);
     },
   );
@@ -239,7 +239,7 @@ describe('moving the end date of a measure being followed up', () => {
     await expect(stale.move()).rejects.toMatchObject({ status: 412 });
     const locked = moveTo('2026-10-15T00:00:00Z');
     locked.api.parent.status = 'SOLVED';
-    await expect(locked.move()).rejects.toMatchObject({ status: 409 });
+    await expect(locked.move()).rejects.toMatchObject({ status: 422 });
     expect([...stale.api.patches, ...locked.api.patches]).toHaveLength(0);
   });
 });

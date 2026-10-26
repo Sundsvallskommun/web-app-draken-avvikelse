@@ -173,9 +173,19 @@ test('blames the document, not the classification, when the document is what som
   );
 });
 
-// A 409 on the document is a refusal the BFF gives a reason for - a locked document - and no conflict.
-test('shows the reason for a refused document instead of calling it somebody else’s change', () => {
+// Only a 412 on the document is somebody else's change; anything else is not called one.
+test('does not call a document error that is no 412 somebody else’s change', () => {
   expect(saveError(responseError(409, 'Rapporten väntar på bekräftelse.'), 'document')).toBe(
     'Rapporten väntar på bekräftelse.'
+  );
+});
+
+// A refusal is no conflict: nobody else changed anything, and the BFF says why the save was not allowed.
+test('says why the BFF refused the classification, after what was saved', () => {
+  expect(saveError(responseError(422, 'Välj en kategorisering för varje valt lagrum.'), 'classification', true)).toBe(
+    'Utredningen har sparats, men inte kategoriseringen. Välj en kategorisering för varje valt lagrum.'
+  );
+  expect(saveError(responseError(422, 'Dokumentet är markerat som klart och därmed låst.'), 'document')).toBe(
+    'Utredningen sparades inte. Dokumentet är markerat som klart och därmed låst.'
   );
 });

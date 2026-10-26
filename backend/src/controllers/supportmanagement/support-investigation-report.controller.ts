@@ -128,9 +128,9 @@ export class SupportInvestigationReportController {
     const value = draft?.value ?? stored?.document.value ?? {};
     const schema = await this.documentService.readBoundSchema(request, schemaId);
     const completion = readDocumentCompletion(schema);
-    if (!completion) throw new HttpException(409, 'This investigation document cannot be reported');
+    if (!completion) throw new HttpException(422, 'Det här dokumentet har ingen rapport.');
     if (!preview && !isDocumentCompleted(schema, value)) {
-      throw new HttpException(409, 'Mark the investigation as completed before generating a report');
+      throw new HttpException(422, 'Markera dokumentet som klart innan du skapar rapporten.');
     }
 
     const [uiSchema, parentErrand] = await Promise.all([

@@ -1,6 +1,9 @@
 import type { Measure } from '@common/data-contracts/supportmanagement/data-contracts';
 import { Alert, Button, FormControl, FormLabel, Modal, RadioButton, Textarea, useConfirm } from '@sk-web-gui/react';
-import { isSupportErrandWriteConflict } from '@supportmanagement/services/support-errand-write-error';
+import {
+  isSupportErrandWriteConflict,
+  supportErrandRefusalMessage,
+} from '@supportmanagement/services/support-errand-write-error';
 import { isAxiosError } from 'axios';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 
@@ -81,11 +84,12 @@ export function AvvikelseMeasureFollowUpDialog({
       if (isSupportErrandWriteConflict(cause)) return;
       const status = isAxiosError(cause) ? cause.response?.status : undefined;
       setError(
-        status === 401 || status === 403
-          ? 'Du saknar behörighet att följa upp åtgärden. Dina svar finns kvar.'
-          : status === 404
-          ? 'Uppföljningen är inte tillgänglig. Ladda om åtgärderna och kontakta administratören om felet kvarstår. Dina svar finns kvar.'
-          : 'Uppföljningen kunde inte bekräftas. Dina svar finns kvar. Ladda om åtgärderna innan du försöker igen.'
+        supportErrandRefusalMessage(cause) ??
+          (status === 401 || status === 403
+            ? 'Du saknar behörighet att följa upp åtgärden. Dina svar finns kvar.'
+            : status === 404
+            ? 'Uppföljningen är inte tillgänglig. Ladda om åtgärderna och kontakta administratören om felet kvarstår. Dina svar finns kvar.'
+            : 'Uppföljningen kunde inte bekräftas. Dina svar finns kvar. Ladda om åtgärderna innan du försöker igen.')
       );
     } finally {
       busy.current = false;

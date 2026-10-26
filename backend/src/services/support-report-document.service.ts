@@ -10,8 +10,8 @@ import { getActiveErrandPhaseId } from './support-errand.service';
 export type ReportDocumentEditability = 'editable' | 'arrived-elsewhere' | 'investigation-started';
 
 export const REPORT_DOCUMENT_REFUSALS: Readonly<Record<Exclude<ReportDocumentEditability, 'editable'>, string>> = Object.freeze({
-  'arrived-elsewhere': 'The report of an errand that was not registered in Draken is the record of what was reported and cannot be changed',
-  'investigation-started': 'The report can no longer be changed once the investigation has started',
+  'arrived-elsewhere': 'Rapporten kom in från ett annat system och är det som rapporterades. Den kan inte ändras.',
+  'investigation-started': 'Rapporten kan inte längre ändras, eftersom utredningen har börjat.',
 });
 
 /**

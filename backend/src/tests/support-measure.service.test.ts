@@ -215,7 +215,7 @@ test.each([400, 403])('propagates API role/type validation failures (%s)', async
 test('does not create in a locked errand', async () => {
   const { service, get, post } = setup();
   get.mockResolvedValueOnce(response({ ...current, status: 'SOLVED' }));
-  await expect(service.create(mockMunicipalityId, mockSupportErrandId, newMeasure, user)).rejects.toMatchObject({ status: 409 });
+  await expect(service.create(mockMunicipalityId, mockSupportErrandId, newMeasure, user)).rejects.toMatchObject({ status: 422 });
   expect(post).not.toHaveBeenCalled();
 });
 
@@ -347,7 +347,7 @@ test.each(['SOLVED', 'SUSPENDED', 'ASSIGNED', 'REOPENED'])('rejects writes in lo
   const { service, get, patch } = setup();
   get.mockResolvedValueOnce(response({ ...current, status }));
   await expect(service.update(mockMunicipalityId, mockSupportErrandId, 'measure-1', '"3"', { goal: 'Revised' }, user)).rejects.toMatchObject({
-    status: 409,
+    status: 422,
   });
   expect(patch).not.toHaveBeenCalled();
 });
@@ -387,7 +387,7 @@ test('rejects an errand locked during dependent reads', async () => {
     .mockResolvedValueOnce(response(measure))
     .mockResolvedValueOnce(response({ ...current, status: 'SOLVED' }));
   await expect(service.update(mockMunicipalityId, mockSupportErrandId, 'measure-1', '"3"', { goal: 'Revised' }, user)).rejects.toMatchObject({
-    status: 409,
+    status: 422,
   });
   expect(patch).not.toHaveBeenCalled();
 });
@@ -680,7 +680,7 @@ test.each([{ accept: 'TRUE' }, { accept: 'FALSE' }, { accept: 'REWORK' }, { exec
     const { service, get, patch } = setup();
     get.mockResolvedValueOnce(response(current)).mockResolvedValueOnce(response({ ...measure, ...fields }));
     await expect(service.decide(mockMunicipalityId, mockSupportErrandId, 'measure-1', '"3"', { accept: 'TRUE' }, user)).rejects.toMatchObject({
-      status: 409,
+      status: 422,
     });
     expect(patch).not.toHaveBeenCalled();
   },
@@ -703,7 +703,7 @@ test('does not decide when the parent is locked during permission checks', async
     .mockResolvedValueOnce(response(metadata))
     .mockResolvedValueOnce(response({ ...current, status: 'SOLVED' }));
   await expect(service.decide(mockMunicipalityId, mockSupportErrandId, 'measure-1', '"3"', { accept: 'TRUE' }, user)).rejects.toMatchObject({
-    status: 409,
+    status: 422,
   });
   expect(patch).not.toHaveBeenCalled();
 });
@@ -724,7 +724,7 @@ test.each(['TRUE', 'FALSE', 'REWORK'])('protects the original content after deci
   const { service, get, patch } = setup();
   for (const changes of [{ goal: 'Changed goal' }, { description: 'Changed description' }, { type: 'EDUCATION' }]) {
     get.mockResolvedValueOnce(response(current)).mockResolvedValueOnce(response({ ...measure, accept }));
-    await expect(service.update(mockMunicipalityId, mockSupportErrandId, 'measure-1', '"3"', changes, user)).rejects.toMatchObject({ status: 409 });
+    await expect(service.update(mockMunicipalityId, mockSupportErrandId, 'measure-1', '"3"', changes, user)).rejects.toMatchObject({ status: 422 });
   }
   expect(patch).not.toHaveBeenCalled();
   get.mockResolvedValueOnce(response(current)).mockResolvedValueOnce(response({ ...measure, accept }));
@@ -739,7 +739,7 @@ test.each([undefined, 'TRUE', 'REWORK'])('never lets editing change a start date
   get.mockResolvedValueOnce(response(current)).mockResolvedValueOnce(response(planned));
   await expect(
     service.update(mockMunicipalityId, mockSupportErrandId, 'measure-1', '"3"', { plannedStart: '2026-09-15T00:00:00Z' }, user),
-  ).rejects.toMatchObject({ status: 409, message: 'Startdatumet kan inte ändras.' });
+  ).rejects.toMatchObject({ status: 422, message: 'Startdatumet kan inte ändras.' });
   expect(patch).not.toHaveBeenCalled();
 });
 
@@ -749,7 +749,7 @@ test.each(['TRUE', 'REWORK'])('leaves the end date of a measure approved by %s t
   get.mockResolvedValueOnce(response(current)).mockResolvedValueOnce(response(approved));
   await expect(
     service.update(mockMunicipalityId, mockSupportErrandId, 'measure-1', '"3"', { plannedComplete: '2026-10-15T00:00:00Z' }, user),
-  ).rejects.toMatchObject({ status: 409, message: expect.stringContaining('Ändra slutdatum') });
+  ).rejects.toMatchObject({ status: 422, message: expect.stringContaining('Ändra slutdatum') });
   expect(patch).not.toHaveBeenCalled();
 
   // The same days written another way are no change, and the rest of the measure is still the registrar's.
@@ -837,7 +837,7 @@ test("lets a decided measure's content be put right while the errand is investig
   const followedUp = setupInPhase('follow-up-phase', decidedMeasure);
   await expect(
     followedUp.service.update(mockMunicipalityId, mockSupportErrandId, 'measure-1', '"3"', { goal: 'Nytt mål' }, user),
-  ).rejects.toMatchObject({ status: 409, message: 'Typ, beskrivning och mål är låsta efter beslut när ärendet har lämnat Utredning.' });
+  ).rejects.toMatchObject({ status: 422, message: 'Typ, beskrivning och mål är låsta efter beslut när ärendet har lämnat Utredning.' });
   expect(followedUp.patch).not.toHaveBeenCalled();
 });
 
@@ -855,8 +855,8 @@ test('removes an own measure that is not carried out while the errand is investi
 
 test.each([
   ['somebody else registered it', { ...decidedMeasure, addedByUser: 'someone.else' }, 'investigation-phase', 403],
-  ['it is carried out', { ...decidedMeasure, executed: '2026-09-09T12:00:00+02:00' }, 'investigation-phase', 409],
-  ['the errand has left Utredning', decidedMeasure, 'follow-up-phase', 409],
+  ['it is carried out', { ...decidedMeasure, executed: '2026-09-09T12:00:00+02:00' }, 'investigation-phase', 422],
+  ['the errand has left Utredning', decidedMeasure, 'follow-up-phase', 422],
 ])('removes no measure when %s', async (_reason, existing, phaseId, status) => {
   const { service, remove } = setupInPhase(phaseId, existing);
 

@@ -73,11 +73,11 @@ export class SupportMeasureActionPlanController {
 
     const errand = (await this.apiService.get<Errand>({ url: errandUrl, propagateClientError: true }, req.user)).data;
     // A plan is an attachment, so it follows the same status rule as any other measure write.
-    assertSupportErrandWritable(errand, 'action plan attachments');
+    assertSupportErrandWritable(errand);
 
     const measures = (await this.apiService.get<Measure[]>({ url: `${errandUrl}/measures`, propagateClientError: true }, req.user)).data;
     if (!Array.isArray(measures) || measures.length === 0) {
-      throw new HttpException(409, 'Det finns inga åtgärder att ta med i handlingsplanen.');
+      throw new HttpException(422, 'Det finns inga åtgärder att ta med i handlingsplanen.');
     }
 
     const [metadata, attachments, displayNames] = await Promise.all([

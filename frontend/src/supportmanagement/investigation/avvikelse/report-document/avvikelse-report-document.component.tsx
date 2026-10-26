@@ -7,6 +7,7 @@ import type { RJSFSchema, UiSchema } from '@rjsf/utils';
 import { Alert, Spinner, useSnackbar } from '@sk-web-gui/react';
 import { useMetadataStore, useSupportStore } from '@stores/index';
 import { isSupportErrandLocked } from '@supportmanagement/services/support-errand-service';
+import { supportErrandRefusalMessage } from '@supportmanagement/services/support-errand-write-error';
 import { isAxiosError } from 'axios';
 import { FC, useEffect, useState } from 'react';
 
@@ -142,7 +143,12 @@ export const AvvikelseReportDocument: FC<InvestigationDetailsHeaderProps> = () =
       recordSavedReport(saved.document);
       toastMessage(getToastOptions({ message: 'Rapporten har sparats.', status: 'success' }));
     } catch (error) {
-      setSaveError(reportSaveErrorMessage(isAxiosError(error) ? error.response?.status : undefined));
+      setSaveError(
+        reportSaveErrorMessage(
+          isAxiosError(error) ? error.response?.status : undefined,
+          supportErrandRefusalMessage(error)
+        )
+      );
     } finally {
       setSaving(false);
     }

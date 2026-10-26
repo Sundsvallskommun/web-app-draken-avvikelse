@@ -204,8 +204,8 @@ describe('SupportInvestigationReportController', () => {
     const { controller, documentService, apiService } = makeController({ completed: 'no' });
 
     await expect(controller.createReport(mockReq(), mockSupportErrandId, KEY, { operationId: OPERATION_ID }, resDouble())).rejects.toMatchObject({
-      status: 409,
-      message: 'Mark the investigation as completed before generating a report',
+      status: 422,
+      message: 'Markera dokumentet som klart innan du skapar rapporten.',
     });
     expect(apiService.post).not.toHaveBeenCalled();
     expect(documentService.writeJsonParameter).not.toHaveBeenCalled();

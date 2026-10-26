@@ -85,7 +85,7 @@ export class SupportErrandParameterController {
       req.user,
     );
     const currentErrand = currentErrandResponse.data;
-    assertSupportErrandWritable(currentErrand, 'parameter changes');
+    assertSupportErrandWritable(currentErrand);
 
     // An absent collection is not an empty one. Reading it as empty would drop every other
     // parameter on the errand the moment this parameter has to be created.
@@ -110,7 +110,7 @@ export class SupportErrandParameterController {
   private assertWritableParameterKey(key: string): void {
     if (!key.trim()) throw new HttpException(400, 'A parameter key is required');
     if (this.investigationPolicyService.iafVofClassificationPolicy && key.trim() === IAF_VOF_CLASSIFICATION_OWNER_PARAMETER_KEY) {
-      throw new HttpException(409, `The ${key} parameter cannot be changed through the parameter endpoint`);
+      throw new HttpException(400, `Parametern ${key} kan inte ändras här.`);
     }
   }
 

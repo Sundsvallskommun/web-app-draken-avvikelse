@@ -1,5 +1,6 @@
 import type { Label } from '@common/data-contracts/supportmanagement/data-contracts';
 import type { SeenSupportErrand } from '@supportmanagement/services/support-errand-facts';
+import { supportErrandRefusalMessage } from '@supportmanagement/services/support-errand-write-error';
 import type { AxiosError } from 'axios';
 
 import type {
@@ -262,7 +263,8 @@ interface SaveErrorMessageInput {
 /**
  * What the handler is told when a save failed. A conflict - somebody else changed what was written first - is never
  * resolved by saving again over it: the message says what was saved and what was not, and that the change is made
- * anew once the errand is reloaded, which throws away what is on the page.
+ * anew once the errand is reloaded, which throws away what is on the page. A refusal (422) says why in the BFF's own
+ * words, after what was not saved.
  */
 export function investigationSaveErrorMessage({
   error,
@@ -285,6 +287,14 @@ export function investigationSaveErrorMessage({
     const alsoUnsaved = classificationDirty ? ' Inte heller kategoriseringen sparades.' : '';
     return `${wording.noun} sparades inte: någon annan har ändrat ${wording.kind} sedan du öppnade det.${alsoUnsaved} Kopiera det du vill behålla, ladda om ärendet och gör om ändringarna.`;
   }
+  const refusal = supportErrandRefusalMessage(error);
+  if (refusal && failedStep === 'classification') {
+    const unsaved = documentSavedForClassification
+      ? `${wording.noun} har sparats, men inte kategoriseringen.`
+      : 'Kategoriseringen sparades inte.';
+    return `${unsaved} ${refusal}`;
+  }
+  if (refusal) return `${wording.noun} sparades inte. ${refusal}`;
   if (documentSavedForClassification && classificationDirty) {
     return `${wording.noun} har sparats, men ärendets klassificering kunde inte synkroniseras. Försök igen; nästa försök uppdaterar bara klassificeringen.`;
   }

@@ -112,7 +112,7 @@ export class SupportMeasureService {
 
   private async readCurrentWritableMeasure(url: string, measureId: string, user: User): Promise<Measure> {
     const current = await this.apiService.get<Errand>({ url, propagateClientError: true, mapUnauthorizedToForbidden: true }, user);
-    assertSupportErrandWritable(current.data, 'measure changes');
+    assertSupportErrandWritable(current.data);
     const existing = (
       await this.apiService.get<Measure>(
         { url: `${url}/measures/${encodeURIComponent(measureId)}`, propagateClientError: true, mapUnauthorizedToForbidden: true },
@@ -235,7 +235,7 @@ export class SupportMeasureService {
   async create(municipalityId: string, errandId: string, data: CreateSupportMeasureDto, user: User): Promise<void> {
     const url = this.errandUrl(municipalityId, errandId);
     const current = await this.apiService.get<Errand>({ url, propagateClientError: true, mapUnauthorizedToForbidden: true }, user);
-    assertSupportErrandWritable(current.data, 'measure changes');
+    assertSupportErrandWritable(current.data);
 
     const metadata = (
       await supportMetadataCache.read<MetadataResponse>(
@@ -284,10 +284,10 @@ export class SupportMeasureService {
     const changesDecidedContent =
       Boolean(existing.accept) && (['type', 'description', 'goal'] as const).some(key => data[key] !== undefined && data[key] !== existing[key]);
     if (changesStartDate(existing, data.plannedStart)) {
-      throw new HttpException(409, 'Startdatumet kan inte ändras.');
+      throw new HttpException(422, 'Startdatumet kan inte ändras.');
     }
     if (changesApprovedEndDate(existing, data.plannedComplete)) {
-      throw new HttpException(409, 'Slutdatumet på en godkänd åtgärd ändras med Ändra slutdatum, av den som följer upp åtgärden.');
+      throw new HttpException(422, 'Slutdatumet på en godkänd åtgärd ändras med Ändra slutdatum, av den som följer upp åtgärden.');
     }
 
     const changesType = data.type !== undefined && data.type !== existing.type;
@@ -308,15 +308,15 @@ export class SupportMeasureService {
       throw new HttpException(400, 'Ett förslag kan inte markeras som genomfört förrän det har godkänts helt eller delvis.');
     }
     if (existing.result && data.executed !== undefined && Date.parse(data.executed) !== Date.parse(existing.executed ?? '')) {
-      throw new HttpException(409, 'Genomförandet hör till en sparad uppföljning och kan inte ändras här.');
+      throw new HttpException(422, 'Genomförandet hör till en sparad uppföljning och kan inte ändras här.');
     }
     assertMeasureDates(data, existing);
 
     // Recheck status after dependent reads. Unrelated errand edits do not invalidate this measure's ETag.
     const latest = await this.apiService.get<Errand>({ url, propagateClientError: true, mapUnauthorizedToForbidden: true }, user);
-    assertSupportErrandWritable(latest.data, 'measure changes');
+    assertSupportErrandWritable(latest.data);
     if (changesDecidedContent && !(await this.errandIsInvestigated(municipalityId, latest.data, user))) {
-      throw new HttpException(409, 'Typ, beskrivning och mål är låsta efter beslut när ärendet har lämnat Utredning.');
+      throw new HttpException(422, 'Typ, beskrivning och mål är låsta efter beslut när ärendet har lämnat Utredning.');
     }
 
     // Forward the caller's original version so upstream also catches changes after the checks above.
@@ -341,12 +341,12 @@ export class SupportMeasureService {
     const url = this.errandUrl(municipalityId, errandId);
     const existing = await this.readWritableMeasure(url, measureId, ifMatch, user);
     assertOwnMeasure(existing, user, 'ta bort');
-    if (existing.executed) throw new HttpException(409, 'En genomförd åtgärd kan inte tas bort.');
+    if (existing.executed) throw new HttpException(422, 'En genomförd åtgärd kan inte tas bort.');
 
     const latest = await this.apiService.get<Errand>({ url, propagateClientError: true, mapUnauthorizedToForbidden: true }, user);
-    assertSupportErrandWritable(latest.data, 'measure changes');
+    assertSupportErrandWritable(latest.data);
     if (!(await this.errandIsInvestigated(municipalityId, latest.data, user))) {
-      throw new HttpException(409, 'Åtgärder kan bara tas bort medan ärendet utreds.');
+      throw new HttpException(422, 'Åtgärder kan bara tas bort medan ärendet utreds.');
     }
 
     await this.apiService.delete(
@@ -383,12 +383,12 @@ export class SupportMeasureService {
       throw new HttpException(403, 'Du saknar behörighet att fatta beslut om åtgärdsförslag.');
     }
     if (!user.username?.trim()) throw new HttpException(401, 'En inloggad användare krävs för att fatta beslut.');
-    if (existing.accept || existing.executed) throw new HttpException(409, 'Åtgärden är redan beslutad eller genomförd. Ladda om åtgärderna.');
+    if (existing.accept || existing.executed) throw new HttpException(422, 'Åtgärden är redan beslutad eller genomförd. Ladda om åtgärderna.');
     const motivation = data.acceptMotivation?.trim();
     if (data.accept !== 'TRUE' && !motivation) throw new HttpException(400, 'En kommentar krävs vid avslag eller delvis godkännande.');
 
     const latest = await this.apiService.get<Errand>({ url, propagateClientError: true, mapUnauthorizedToForbidden: true }, user);
-    assertSupportErrandWritable(latest.data, 'measure decisions');
+    assertSupportErrandWritable(latest.data);
     // A proposal leaves its dates open, so the one who approves it decides when it starts and ends. Without them an
     // approved measure would never come up for follow-up.
     const approves = data.accept !== 'FALSE';
@@ -433,7 +433,7 @@ export class SupportMeasureService {
     const existing = await this.readWritableMeasure(url, measureId, ifMatch, user);
     this.assertMayFollowUp(user);
     if (!isPlannedApprovedMeasure(existing) || existing.result) {
-      throw new HttpException(409, 'Slutdatumet kan bara ändras på en planerad och godkänd åtgärd som inte är uppföljd.');
+      throw new HttpException(422, 'Slutdatumet kan bara ändras på en planerad och godkänd åtgärd som inte är uppföljd.');
     }
     assertMeasureDates({ plannedComplete: data.plannedComplete }, existing);
     await this.apiService.patch<Measure, Pick<Measure, 'plannedComplete' | 'description'>>(

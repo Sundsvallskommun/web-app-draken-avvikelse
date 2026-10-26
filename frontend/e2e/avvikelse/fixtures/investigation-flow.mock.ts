@@ -1396,7 +1396,14 @@ export async function installIafApiMock(page: Page, scenario: IafApiScenario = {
       // Like the BFF: the precondition is the phase the client saw, not the errand's version.
       const currentPhaseId = activePhaseName ? workflowPhaseId(activePhaseName) : null;
       if ((body?.expectedActivePhaseId ?? null) !== currentPhaseId) {
-        await fulfillJson(route, { message: 'Support errand phase has changed since it was loaded' }, 409);
+        await fulfillJson(
+          route,
+          {
+            message:
+              'Ändringen sparades inte: någon annan har ändrat ärendet sedan du öppnade det. Ladda om ärendet och gör om ändringen.',
+          },
+          409
+        );
         return;
       }
       const activePhase = workflowPhases.find(({ name }) => name === activePhaseName);
@@ -1445,7 +1452,14 @@ export async function installIafApiMock(page: Page, scenario: IafApiScenario = {
       }
       if (await refusesUnseenChange(route, body.seenFacts, ['classification'])) return;
       if (documents[body.documentKey]?.etag !== body.documentETag) {
-        await fulfillJson(route, { message: 'Utredningsdokumentet har ändrats.' }, 409);
+        await fulfillJson(
+          route,
+          {
+            message:
+              'Kategoriseringen sparades inte: någon annan har ändrat dokumentet sedan du öppnade det. Ladda om ärendet och gör om ändringen.',
+          },
+          409
+        );
         return;
       }
 
@@ -1699,7 +1713,8 @@ export async function installIafApiMock(page: Page, scenario: IafApiScenario = {
         return;
       }
       if (document.value.completed !== 'yes') {
-        await fulfillJson(route, { message: 'Mark the investigation as completed before generating a report' }, 409);
+        // Like the BFF: a refusal it gives the reason for.
+        await fulfillJson(route, { message: 'Markera dokumentet som klart innan du skapar rapporten.' }, 422);
         return;
       }
       const existingReports = Array.isArray(document.value.reports) ? (document.value.reports as JsonObject[]) : [];

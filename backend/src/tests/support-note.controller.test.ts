@@ -78,7 +78,7 @@ describe('service notes', () => {
   it.each([
     ['another handler', { status: 'ONGOING', assignedUserId: 'someone.else' }, 403],
     ['no handler', { status: 'ONGOING', assignedUserId: undefined }, 403],
-    ['a solved errand', { status: 'SOLVED', assignedUserId: mockAdUsername }, 409],
+    ['a solved errand', { status: 'SOLVED', assignedUserId: mockAdUsername }, 422],
   ])('refuses a service note on an errand with %s, without writing', async (_case, errand, status) => {
     const { controller, api } = setup({ errand });
     await expect(controller.createSupportServiceNote(mockReq(handler), mockSupportErrandId, { body: 'Anteckning' }, mockRes())).rejects.toMatchObject(

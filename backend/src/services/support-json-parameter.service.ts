@@ -326,14 +326,14 @@ const assertLockedDocumentWrite = (schema: JsonSchema, existingValue: JsonObject
   if (!completion || !existingValue || existingValue[completion.field] !== 'yes') return;
   const reports = existingValue[completion.reportsField];
   if (Array.isArray(reports) && reports.some(isPendingInvestigationReport)) {
-    throw new HttpException(409, 'Rapporten väntar på bekräftelse. Slutför rapporten innan utredningen låses upp.');
+    throw new HttpException(422, 'Rapporten väntar på bekräftelse. Slutför rapporten innan utredningen låses upp.');
   }
   if (value[completion.field] === 'yes') {
-    throw new HttpException(409, 'This investigation document is completed and locked; unlock it before changing it');
+    throw new HttpException(422, 'Dokumentet är markerat som klart och därmed låst. Lås upp det innan du ändrar det.');
   }
   const controlled = serverControlledProperties(schema);
   if (JSON.stringify(withoutProperties(existingValue, controlled)) !== JSON.stringify(withoutProperties(value, controlled))) {
-    throw new HttpException(409, 'Unlocking a completed investigation document may not change it');
+    throw new HttpException(422, 'När dokumentet låses upp kan inget annat i det ändras samtidigt.');
   }
 };
 
@@ -520,7 +520,7 @@ export class SupportJsonParameterService {
     const precondition = resolveWritePrecondition(existing, request.preconditions);
 
     if (existing && existing.document.schemaId !== request.data.schemaId) {
-      throw new HttpException(409, 'A JSON parameter schemaId cannot be changed after creation');
+      throw new HttpException(422, 'Dokumentets schema kan inte bytas efter att dokumentet har skapats.');
     }
     const schema = await this.requireSchemaBinding(request, request.data.schemaId, existing ? 502 : 400);
     if (!request.internal?.allowLocked) assertLockedDocumentWrite(schema, existing?.document.value, request.data.value);
@@ -579,7 +579,7 @@ export class SupportJsonParameterService {
     operation: string,
   ): Promise<void> {
     const parent = await this.readParentErrand(request, operation);
-    assertSupportErrandWritable(parent.data, 'JSON parameter changes');
+    assertSupportErrandWritable(parent.data);
   }
 
   private async preflightDocument<TKey extends string, TSchemaName extends string>(

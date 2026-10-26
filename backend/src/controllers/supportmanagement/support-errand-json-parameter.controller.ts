@@ -57,9 +57,9 @@ const setETagHeader = (response: Response, etag: unknown, version?: number): voi
 
 const NOT_APPLICABLE_MESSAGES: Readonly<Record<Exclude<SupportInvestigationDocumentProfileDto['appliesTo'] & string, 'all'>, string>> = Object.freeze(
   {
-    'reported-misconduct': 'This investigation document applies to reported misconduct errands only',
-    'hsl-deviation': 'This investigation document applies to HSL deviation errands only',
-    deviation: 'This investigation document does not apply to reported misconduct errands',
+    'reported-misconduct': 'Det här dokumentet gäller bara ärenden som rapporterats som missförhållande.',
+    'hsl-deviation': 'Det här dokumentet gäller bara HSL-avvikelser.',
+    deviation: 'Det här dokumentet gäller inte ärenden som rapporterats som missförhållande.',
   },
 );
 
@@ -277,7 +277,7 @@ export class SupportErrandJsonParameterController {
     ]);
     const editability = resolveReportDocumentEditability(errand, phases, reportDocument);
     if (editability !== 'editable') {
-      throw new HttpException(409, REPORT_DOCUMENT_REFUSALS[editability]);
+      throw new HttpException(422, REPORT_DOCUMENT_REFUSALS[editability]);
     }
 
     const result = await this.documentService.writeJsonParameter({ ...request, data, preconditions });
@@ -313,11 +313,11 @@ export class SupportErrandJsonParameterController {
     // The applicability rule is the IAF/VOF classification policy's; an application without one
     // has no way to decide, so its restricted documents stay closed.
     if (!this.policyService.iafVofClassificationPolicy) {
-      throw new HttpException(409, 'Restricted investigation documents require an investigation classification policy');
+      throw new HttpException(503, 'Utredningen kan inte sparas just nu, eftersom klassificeringsreglerna saknas. Kontakta support.');
     }
     const errand = await this.documentService.readParentErrandSnapshot({ definition, municipalityId, errandId, user: req.user });
     if (!iafVofDocumentAppliesToErrand(appliesTo, errand)) {
-      throw new HttpException(409, NOT_APPLICABLE_MESSAGES[appliesTo]);
+      throw new HttpException(422, NOT_APPLICABLE_MESSAGES[appliesTo]);
     }
     return errand;
   }
@@ -338,7 +338,8 @@ export class SupportErrandJsonParameterController {
 
     const errand = snapshot ?? (await this.documentService.readParentErrandSnapshot({ definition, municipalityId, errandId, user: req.user }));
     if (!errand.jsonParameters?.some(parameter => parameter.key === prerequisiteKey)) {
-      throw new HttpException(409, `This investigation document requires ${prerequisiteKey} to be saved on the errand first`);
+      const prerequisite = this.investigationProfile.documents.find(document => document.key === prerequisiteKey);
+      throw new HttpException(422, `Spara ${prerequisite?.tabLabel ?? 'dokumentet det här bygger på'} innan det här dokumentet sparas.`);
     }
   }
 }

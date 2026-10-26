@@ -215,7 +215,7 @@ export class SupportInvestigationAssignmentController {
     } catch (error) {
       // An errand with no place - or more than one - has no managers to offer, but it still has to
       // be assignable. Falling back keeps the list usable instead of emptying it over a data problem.
-      if (error instanceof Object && (error as { status?: unknown }).status === 409) return unfiltered();
+      if (error instanceof Object && (error as { status?: unknown }).status === 422) return unfiltered();
       throw error;
     }
 
@@ -252,7 +252,7 @@ export class SupportInvestigationAssignmentController {
 
     let { errand, metadata, currentVersion } = await this.readErrandAndMetadata(req, MUNICIPALITY_ID, id);
     assertErrandFactsUnchanged(errand, data.seenFacts, HANDOVER_FACTS, indexLabelPathsById(metadata.labels?.labelStructure));
-    assertSupportErrandAdminAssignable(errand, `the ${step.step} handover`);
+    assertSupportErrandAdminAssignable(errand);
     if (await this.carryOutSavedDecision(req, MUNICIPALITY_ID, id, step, authorizingDocumentKey, errand)) {
       // The service note was this step's own write. It moves the errand's version but none of the facts the handover
       // depends on, so they are read again and the handover applies to the errand as it now stands.
@@ -333,19 +333,23 @@ export class SupportInvestigationAssignmentController {
     errandId: string,
     step: InvestigationHandoverStepDefinition,
   ): Promise<string> {
-    if (!this.namespace?.trim()) throw new HttpException(409, 'Support Management namespace is not configured');
+    if (!this.namespace?.trim())
+      throw new HttpException(503, 'Överlämningen är inte tillgänglig, eftersom ärendesystemet saknar inställningar. Kontakta support.');
 
     const classificationOwner = await this.investigationPolicyService.getClassificationOwner();
     if (classificationOwner === 'unavailable') {
       throw new HttpException(503, 'Investigation policy is temporarily unavailable');
     }
     if (classificationOwner !== 'investigation') {
-      throw new HttpException(409, 'Investigation handovers are not available for this application');
+      throw new HttpException(503, 'Överlämningen är inte tillgänglig just nu. Kontakta support.');
     }
 
     const definition = this.investigationPolicyService.profile.documents.find(document => document.schemaName === step.authorizingSchemaName);
     if (!definition) {
-      throw new HttpException(409, `This application has no ${step.authorizingSchemaName} investigation document`);
+      throw new HttpException(
+        503,
+        'Överlämningen är inte tillgänglig, eftersom dokumentet den bygger på saknas i utredningsprofilen. Kontakta support.',
+      );
     }
     await this.investigationAccessService.assertCanWriteDocument(req.user, municipalityId, errandId, definition.key);
     return definition.key;
@@ -442,7 +446,7 @@ export class SupportInvestigationAssignmentController {
         throw new HttpException(400, `The ${step.step} handover requires an assigned user`);
       }
       if (!step.assigneeRoleKey) {
-        throw new HttpException(409, `The ${step.step} handover names no required handler role`);
+        throw new HttpException(503, 'Överlämningen är inte tillgänglig, eftersom den saknar en handläggarroll. Kontakta support.');
       }
       const handler = await this.handlerDirectory.assertHandlerHoldsRole(req.user, data.assignedUserId, step.assigneeRoleKey);
       return handler.name;
@@ -463,7 +467,7 @@ export class SupportInvestigationAssignmentController {
     location: ErrandLocation,
   ): string {
     if (managers.length === 0) {
-      throw new HttpException(409, `No manager is configured for ${location.displayName}`);
+      throw new HttpException(422, `Ingen chef är konfigurerad för ${location.displayName}. Kontakta administratören.`);
     }
     if (!data.assignedUserId?.trim()) {
       throw new HttpException(400, `The ${step.step} handover requires an assigned user`);
@@ -488,7 +492,7 @@ export class SupportInvestigationAssignmentController {
     }
     const labelStructure = metadata.labels?.labelStructure;
     if (hasInvestigationAccessLexLabel(errand.labels, labelStructure)) {
-      throw new HttpException(409, 'The errand is with the LEX roles; it has to be returned to a manager before it can be moved');
+      throw new HttpException(422, 'Ärendet ligger hos LEX och måste återlämnas till en chef innan det kan flyttas.');
     }
     return resolveInvestigationLocationTarget(labelStructure, locationLabelId.trim());
   }

@@ -193,7 +193,7 @@ export const resolveErrandLocation = (currentLabels: Errand['labels'], labelStru
   );
 
   if (locations.length === 0) {
-    throw new HttpException(409, 'The errand has no location label, so its unit manager cannot be resolved');
+    throw new HttpException(422, 'Ärendet saknar plats, så det går inte att avgöra vilken chef det ska till. Kontakta administratören.');
   }
 
   const deepest = Math.max(...locations.map(node => node.depth));
@@ -204,8 +204,8 @@ export const resolveErrandLocation = (currentLabels: Errand['labels'], labelStru
   if (deepestByPath.size > 1) {
     const names = [...deepestByPath.values()].map(node => node.displayName || node.resourcePath);
     throw new HttpException(
-      409,
-      `The errand carries ${deepestByPath.size} places at the same level (${names.join(', ')}), so its unit manager is ambiguous`,
+      422,
+      `Ärendet har ${deepestByPath.size} platser på samma nivå (${names.join(', ')}), så det går inte att avgöra vilken chef det ska till. Kontakta administratören.`,
     );
   }
 

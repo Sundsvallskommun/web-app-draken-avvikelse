@@ -4,6 +4,7 @@ import { validate } from 'class-validator';
 import { resolveIafVofInvestigationClassificationPolicy } from '@/config/iaf-vof-investigation-classification';
 import { AVVIKELSE_INVESTIGATION_PROFILE } from '@/config/support-investigation-profile';
 import { SupportPhaseController, UpdateSupportErrandPhaseDto } from '@/controllers/supportmanagement/support-phase.controller';
+import { ERRAND_CHANGED_ELSEWHERE_MESSAGE } from '@/services/support-errand-facts';
 import type { SupportInvestigationPolicyService } from '@/services/support-investigation-policy.service';
 import type { SupportJsonParameterService } from '@/services/support-json-parameter.service';
 
@@ -302,7 +303,7 @@ describe('updateSupportErrandPhase', () => {
 
     await expect(
       controller.updateSupportErrandPhase(mockReq(), mockSupportErrandId, { expectedActivePhaseId, transitionId: 'start-investigation' }, mockRes()),
-    ).rejects.toMatchObject({ status: 409, message: 'Support errand phase has changed since it was loaded' });
+    ).rejects.toMatchObject({ status: 409, message: ERRAND_CHANGED_ELSEWHERE_MESSAGE });
     expect(api.patch).not.toHaveBeenCalled();
   });
 });

@@ -11,7 +11,10 @@ import {
   Textarea,
   useConfirm,
 } from '@sk-web-gui/react';
-import { isSupportErrandWriteConflict } from '@supportmanagement/services/support-errand-write-error';
+import {
+  isSupportErrandWriteConflict,
+  supportErrandRefusalMessage,
+} from '@supportmanagement/services/support-errand-write-error';
 import { isAxiosError } from 'axios';
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
 
@@ -195,6 +198,8 @@ export function AvvikelseMeasureEndDateDialog({
 }
 
 function endDateSaveError(cause: unknown): string {
+  const refusal = supportErrandRefusalMessage(cause);
+  if (refusal) return refusal;
   switch (isAxiosError(cause) ? cause.response?.status : undefined) {
     case 400:
       return 'Slutdatumet kunde inte sparas. Kontrollera att det inte ligger före startdatumet.';

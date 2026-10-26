@@ -102,11 +102,14 @@ export const registeredPlaceName = (labels: readonly Label[] | undefined): strin
       undefined
     )?.displayName;
 
-/** Why a report could not be saved, in the words the unit manager is shown. */
-export const reportSaveErrorMessage = (status: number | undefined): string => {
+/**
+ * Why a report could not be saved, in the words the unit manager is shown. A refusal says why in the BFF's own words
+ * (`refusal`): a report that came in from another system, or one the investigation has already moved past.
+ */
+export const reportSaveErrorMessage = (status: number | undefined, refusal?: string): string => {
+  if (status === 422 && refusal) return refusal;
   if (status === 412)
     return 'Rapporten sparades inte: någon annan har ändrat den sedan du öppnade den. Kopiera det du vill behålla, ladda om sidan och gör om ändringarna.';
-  if (status === 409) return 'Rapporten kan inte längre ändras, eftersom ärendet har gått vidare till utredning.';
   if (status === 403) return 'Du saknar behörighet att ändra rapporten.';
   return 'Rapporten kunde inte sparas. Försök igen.';
 };

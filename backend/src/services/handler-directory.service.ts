@@ -159,7 +159,7 @@ export class HandlerDirectoryService {
   private requireRole(roleKey: string): HandlerGroupRole {
     const role = this.configuredRoles.find(candidate => candidate.key === roleKey);
     if (!role) {
-      throw new HttpException(409, `This deployment has no handler role ${roleKey} configured`);
+      throw new HttpException(503, `Handläggarrollen ${roleKey} är inte konfigurerad. Kontakta support.`);
     }
     return role;
   }

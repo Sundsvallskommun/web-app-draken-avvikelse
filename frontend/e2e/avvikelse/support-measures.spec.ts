@@ -814,7 +814,7 @@ test('explains why an action plan could not be created and keeps the tab usable'
   dismissCookieConsent,
 }) => {
   await installMeasures(page);
-  const plan = await installActionPlan(page, { status: 409 });
+  const plan = await installActionPlan(page, { status: 422 });
   await openMeasures(page, dismissCookieConsent);
   await actionPlanButton(page).click();
   await expect(page.getByText('Det finns inga åtgärder att ta med i handlingsplanen.')).toBeVisible();

@@ -58,7 +58,7 @@ export class SupportFollowUpService {
 
   async read(municipalityId: string, period: UnitFollowUpPeriod, user: User): Promise<UnitFollowUpSnapshot> {
     if (!this.policyService.iafVofClassificationPolicy) {
-      throw new HttpException(409, 'Unit follow-up is not available for this application');
+      throw new HttpException(503, 'Verksamhetsuppföljningen är inte tillgänglig just nu. Kontakta support.');
     }
     if ((await this.policyService.getState()) === 'unavailable') throw new HttpException(503, 'Investigation policy is temporarily unavailable');
 

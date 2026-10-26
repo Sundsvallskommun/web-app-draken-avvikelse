@@ -310,6 +310,11 @@ Consequences worth keeping:
   the resource as it now stands, which would write over their change unseen, and nothing is read into the open
   draft. The message says what was not saved and that the change is made anew once reloaded; a measure dialog
   locks what was written, readable to be copied, and reads the list again when it is closed (`stopOnConflict`).
+- **A refusal is no conflict.** 409 and 412 mean somebody else changed what the write depends on, and nothing
+  else. A write the BFF refuses for a reason it can name - a locked errand or document, a classification the legal
+  bases do not allow, a place with no manager - is a 422 with a Swedish message the client shows as it is
+  (`supportErrandRefusalMessage`); configuration that is missing is a 503, and a route used for what another route
+  writes a 400.
 - **The facts the page holds are the ones it shows.** The store's errand carries the facts it was loaded
   with (`SeenSupportErrand`, `frontend/src/supportmanagement/services/support-errand-facts.ts`). When the
   answer to an own write replaces some of the errand's fields in the store, the page takes the facts of those

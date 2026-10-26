@@ -530,16 +530,27 @@ const LOCKED_SUPPORT_ERRAND_STATUSES = new Set(['SOLVED', 'SUSPENDED', 'ASSIGNED
  */
 const LOCKED_SUPPORT_ERRAND_ADMIN_STATUSES = new Set(['SOLVED']);
 
-/** Mirrors the product's write lock at the backend boundary for all new command routes. */
-export const assertSupportErrandWritable = (errand: Pick<Errand, 'status'>, operation: string): void => {
+/** Why an errand in a locked status accepts no change, in the words the handler is shown. */
+const LOCKED_STATUS_REFUSALS: Readonly<Record<string, string>> = Object.freeze({
+  SOLVED: 'Ärendet är avslutat och kan inte ändras.',
+  SUSPENDED: 'Ärendet är parkerat och kan inte ändras förrän det har återupptagits.',
+  ASSIGNED: 'Ärendet väntar på att återupptas och kan inte ändras förrän det har återupptagits.',
+  REOPENED: 'Ärendet är återöppnat och kan inte ändras förrän det har tagits upp igen.',
+});
+
+/**
+ * Mirrors the product's write lock at the backend boundary for all new command routes. A refusal, not a conflict: the
+ * errand's status forbids the write, whoever set it.
+ */
+export const assertSupportErrandWritable = (errand: Pick<Errand, 'status'>): void => {
   if (LOCKED_SUPPORT_ERRAND_STATUSES.has(errand.status ?? '')) {
-    throw new HttpException(409, `Support errand status does not allow ${operation}`);
+    throw new HttpException(422, LOCKED_STATUS_REFUSALS[errand.status ?? ''] ?? 'Ärendet kan inte ändras i den status det har nu.');
   }
 };
 
-export const assertSupportErrandAdminAssignable = (errand: Pick<Errand, 'status'>, operation: string): void => {
+export const assertSupportErrandAdminAssignable = (errand: Pick<Errand, 'status'>): void => {
   if (LOCKED_SUPPORT_ERRAND_ADMIN_STATUSES.has(errand.status ?? '')) {
-    throw new HttpException(409, `Support errand status does not allow ${operation}`);
+    throw new HttpException(422, 'Ärendet är avslutat och kan inte ges till någon.');
   }
 };
 
@@ -662,7 +673,7 @@ export const resolveClosingPhaseId = (errand: Pick<Errand, 'phases'>, phases: re
 
   const closingPhases = workflow.filter(phase => phase.allowedStatuses?.includes(status));
   if (closingPhases.length !== 1) {
-    throw new HttpException(409, 'Support Management metadata has no single phase that closes an errand');
+    throw new HttpException(503, 'Ärendets arbetsflöde saknar en fas som avslutar ärenden. Kontakta support.');
   }
   return closingPhases[0].id;
 };
@@ -687,7 +698,7 @@ export const resolveClosingPhaseSteps = (
   const workflow = (phases ?? []).filter(phase => !phase.deprecated && phase.id);
   const activePhaseId = getActiveErrandPhaseId(errand);
   const start = activePhaseId ?? findInitialSupportErrandPhase(phases)?.id;
-  if (!start) throw new HttpException(409, 'Support Management metadata has no phase to start the workflow in');
+  if (!start) throw new HttpException(503, 'Ärendets arbetsflöde saknar en fas att börja i. Kontakta support.');
 
   const cameFrom = new Map<string, string | undefined>([[start, undefined]]);
   const queue = [start];
@@ -701,7 +712,7 @@ export const resolveClosingPhaseSteps = (
     }
   }
   if (!cameFrom.has(closingPhaseId)) {
-    throw new HttpException(409, 'The phase that closes the errand cannot be reached along the workflow from its active phase');
+    throw new HttpException(422, 'Ärendet kan inte avslutas från den fas det är i.');
   }
 
   const path: string[] = [];
@@ -743,13 +754,13 @@ export const resolveSupportErrandPhaseTransition = (
   phases: readonly Phase[] | undefined,
   transitionId: string | undefined,
 ): ResolvedSupportErrandPhaseTransition => {
-  assertSupportErrandWritable(errand, 'phase transitions');
+  assertSupportErrandWritable(errand);
   const activePhaseId = getActiveErrandPhaseId(errand);
 
   if (!activePhaseId) {
     const initialPhase = findInitialSupportErrandPhase(phases);
     if (!initialPhase?.id) {
-      throw new HttpException(409, 'Support Management metadata has no phase to start the workflow in');
+      throw new HttpException(503, 'Ärendets arbetsflöde saknar en fas att börja i. Kontakta support.');
     }
     if (transitionId) {
       throw new HttpException(400, 'Support errand has no active phase, so no transition can be applied');

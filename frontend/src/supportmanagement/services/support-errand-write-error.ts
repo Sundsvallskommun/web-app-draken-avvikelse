@@ -47,22 +47,23 @@ export class SupportErrandStatusAfterAssignmentError extends Error {
 }
 
 /**
- * Picks the user-facing message for a failed errand write: conflicts get the reload advice, and a
- * half-finished assignment says which half is missing. Reloading is the wrong advice there - the
- * assignment already landed, so there is nothing to redo.
- */
-/**
  * The BFF answers 422 when the write is refused for a reason it can name - the errand is as the
  * handler left it, but its state forbids what they asked for. That message is the whole point of the
- * refusal, so it is shown instead of a generic one.
+ * refusal, so it is shown instead of a generic one. A conflict (409, 412) is never one: somebody else
+ * changed what the write depends on.
  */
-const refusalMessage = (error: unknown): string | undefined => {
+export const supportErrandRefusalMessage = (error: unknown): string | undefined => {
   if (getResponseStatus(error) !== 422) return undefined;
   const message = (error as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
   return typeof message === 'string' && message.trim() ? message : undefined;
 };
 
-/** `conflictMessage` says what a conflict left unsaved where the errand-wide wording does not fit. */
+/**
+ * Picks the user-facing message for a failed errand write: a refusal says why, conflicts get the reload advice, and a
+ * half-finished assignment says which half is missing. Reloading is the wrong advice there - the assignment already
+ * landed, so there is nothing to redo. `conflictMessage` says what a conflict left unsaved where the errand-wide
+ * wording does not fit.
+ */
 export const supportErrandWriteErrorMessage = (
   error: unknown,
   fallback: string,
@@ -70,5 +71,5 @@ export const supportErrandWriteErrorMessage = (
 ): string => {
   if (error instanceof SupportErrandStatusAfterAssignmentError) return error.message;
 
-  return refusalMessage(error) ?? (isSupportErrandWriteConflict(error) ? conflictMessage : fallback);
+  return supportErrandRefusalMessage(error) ?? (isSupportErrandWriteConflict(error) ? conflictMessage : fallback);
 };

@@ -278,7 +278,7 @@ describe('SupportErrandJsonParameterController', () => {
       parameters: [{ key: 'eventType', values: ['MISSFORHALLANDE'] }],
       jsonParameters: [savedInvestigation],
     };
-    const NOT_APPLICABLE_ERROR = { status: 409, message: 'This investigation document applies to reported misconduct errands only' };
+    const NOT_APPLICABLE_ERROR = { status: 422, message: 'Det här dokumentet gäller bara ärenden som rapporterats som missförhållande.' };
 
     it('is served and written on a reported misconduct errand', async () => {
       const { controller, documentService } = makeController();
@@ -327,7 +327,7 @@ describe('SupportErrandJsonParameterController', () => {
       await controller.getJsonParameter(mockReq(), mockSupportErrandId, decisionKey, resDouble());
       await expect(
         controller.updateJsonParameter(mockReq(), mockSupportErrandId, decisionKey, ABSENT_HEADER, '*', update, resDouble()),
-      ).rejects.toMatchObject({ status: 409, message: 'This investigation document requires utredning-sol-lss to be saved on the errand first' });
+      ).rejects.toMatchObject({ status: 422, message: 'Spara Utredning Lex Sarah innan det här dokumentet sparas.' });
 
       expect(documentService.writeJsonParameter).not.toHaveBeenCalled();
     });
@@ -371,8 +371,8 @@ describe('SupportErrandJsonParameterController', () => {
       );
 
       await expect(controller.getJsonParameter(mockReq(), mockSupportErrandId, decisionKey, resDouble())).rejects.toMatchObject({
-        status: 409,
-        message: 'Restricted investigation documents require an investigation classification policy',
+        status: 503,
+        message: 'Utredningen kan inte sparas just nu, eftersom klassificeringsreglerna saknas. Kontakta support.',
       });
       expect(documentService.readParentErrandSnapshot).not.toHaveBeenCalled();
     });
@@ -391,7 +391,7 @@ describe('SupportErrandJsonParameterController', () => {
     const highHslRiskLabel = { classification: 'risk', resourcePath: 'RISK/HIGH_HSL', resourceName: 'HIGH_HSL' };
     const highHslRiskDeviation = { id: mockSupportErrandId, labels: [{ resourcePath: 'REPORT_TYPE/DEVIATION' }, highHslRiskLabel] };
     const highHslRiskMisconduct = { id: mockSupportErrandId, labels: [{ resourcePath: 'REPORT_TYPE/ABUSE' }, highHslRiskLabel] };
-    const NOT_APPLICABLE_ERROR = { status: 409, message: 'This investigation document applies to HSL deviation errands only' };
+    const NOT_APPLICABLE_ERROR = { status: 422, message: 'Det här dokumentet gäller bara HSL-avvikelser.' };
 
     it.each([
       ['reported under HSL', hslDeviation],
@@ -439,8 +439,8 @@ describe('SupportErrandJsonParameterController', () => {
       documentService.readParentErrandSnapshot.mockResolvedValue(hslDeviation);
 
       await expect(controller.getJsonParameter(mockReq(), mockSupportErrandId, 'beslut-sol-lss', resDouble())).rejects.toMatchObject({
-        status: 409,
-        message: 'This investigation document applies to reported misconduct errands only',
+        status: 422,
+        message: 'Det här dokumentet gäller bara ärenden som rapporterats som missförhållande.',
       });
     });
   });
@@ -460,7 +460,7 @@ describe('SupportErrandJsonParameterController', () => {
       ['a reported misconduct', { id: mockSupportErrandId, parameters: [{ key: 'eventType', values: ['MISSFORHALLANDE'] }] }],
       ['a misconduct suspected and handed to LEX', { id: mockSupportErrandId, labels: [reportType('REPORT_TYPE/ABUSE')] }],
     ] as const;
-    const NOT_APPLICABLE_ERROR = { status: 409, message: 'This investigation document does not apply to reported misconduct errands' };
+    const NOT_APPLICABLE_ERROR = { status: 422, message: 'Det här dokumentet gäller inte ärenden som rapporterats som missförhållande.' };
 
     it.each(deviationDocuments.flatMap(key => deviations.map(([situation, errand]) => [key, situation, errand] as const)))(
       'serves %s on %s',
@@ -622,7 +622,7 @@ describe('SupportErrandJsonParameterController report', () => {
 
     await expect(
       controller.updateJsonParameter(mockReq(), mockSupportErrandId, REPORT_KEY, '"1"', ABSENT_HEADER, report, resDouble()),
-    ).rejects.toMatchObject({ status: 409, message: expect.stringContaining('record of what was reported') });
+    ).rejects.toMatchObject({ status: 422, message: expect.stringContaining('det som rapporterades') });
     expect(documentService.writeJsonParameter).not.toHaveBeenCalled();
   });
 
@@ -631,7 +631,7 @@ describe('SupportErrandJsonParameterController report', () => {
 
     await expect(
       controller.updateJsonParameter(mockReq(), mockSupportErrandId, REPORT_KEY, '"1"', ABSENT_HEADER, report, resDouble()),
-    ).rejects.toMatchObject({ status: 409, message: 'The report can no longer be changed once the investigation has started' });
+    ).rejects.toMatchObject({ status: 422, message: 'Rapporten kan inte längre ändras, eftersom utredningen har börjat.' });
     expect(documentService.writeJsonParameter).not.toHaveBeenCalled();
   });
 

@@ -40,24 +40,24 @@ export const assertSupportInvestigationClassificationContext = (
   classifications: readonly RequestedClassification[],
 ): string[] => {
   if (documentKey !== owner.documentKey) {
-    throw new HttpException(409, 'The selected investigation document does not own classification for this errand');
+    throw new HttpException(422, 'Det här dokumentet bestämmer inte ärendets kategorisering.');
   }
 
   const rawLegalBases = readJsonPointer(documentValue, policy.legalBasesPointer);
   if (!Array.isArray(rawLegalBases) || rawLegalBases.length === 0 || rawLegalBases.some(value => typeof value !== 'string')) {
-    throw new HttpException(409, 'The investigation document must contain at least one supported legal base');
+    throw new HttpException(422, 'Välj minst ett lagrum innan kategoriseringen sparas.');
   }
 
   const normalizedLegalBases = (rawLegalBases as string[]).map(legalBase => legalBase.trim().toUpperCase());
   if (new Set(normalizedLegalBases).size !== normalizedLegalBases.length) {
-    throw new HttpException(409, 'The investigation document contains duplicate legal bases');
+    throw new HttpException(422, 'Dokumentet anger samma lagrum flera gånger.');
   }
 
   // LEX chooses which of SoL and LSS a reported misconduct falls under; HSL is not a lex Sarah legal base.
   if (owner.mode === 'reported-misconduct') {
     const allowedLegalBases = new Set(policy.reportedMisconductLegalBases.map(legalBase => legalBase.trim().toUpperCase()));
     if (normalizedLegalBases.some(legalBase => !allowedLegalBases.has(legalBase))) {
-      throw new HttpException(409, 'A reported misconduct is investigated under SoL or LSS, never HSL');
+      throw new HttpException(422, 'Ett missförhållande utreds enligt SoL eller LSS, aldrig enligt HSL.');
     }
   }
 
@@ -71,7 +71,7 @@ export const assertSupportInvestigationClassificationContext = (
     const rule = rules.get(normalizedLegalBase);
     const group = groupByLegalBase.get(normalizedLegalBase);
     if (!rule || !group) {
-      throw new HttpException(409, `The investigation document contains unsupported legal base ${(rawLegalBases as string[])[index]}`);
+      throw new HttpException(422, `Lagrummet ${(rawLegalBases as string[])[index]} stöds inte.`);
     }
     rule.allowedClassificationCategories.forEach(category => groupByAllowedCategory.set(normalizeSupportManagementResourcePath(category), group));
   }
@@ -79,15 +79,15 @@ export const assertSupportInvestigationClassificationContext = (
   const groups = classifications.map(classification => {
     const group = groupByAllowedCategory.get(normalizeSupportManagementResourcePath(classification.category));
     if (!group) {
-      throw new HttpException(409, 'The requested classification is incompatible with the investigation legal bases');
+      throw new HttpException(422, 'Kategoriseringen stämmer inte med valda lagrum.');
     }
     return group;
   });
   if (new Set(groups).size !== groups.length) {
-    throw new HttpException(409, 'The investigation takes only one classification per legal base group');
+    throw new HttpException(422, 'Välj bara en kategorisering per lagrumsgrupp.');
   }
   if ([...new Set(groupByAllowedCategory.values())].some(group => !groups.includes(group))) {
-    throw new HttpException(409, 'The investigation legal bases require a classification in every legal base group');
+    throw new HttpException(422, 'Välj en kategorisering för varje valt lagrum.');
   }
   return groups;
 };

@@ -255,8 +255,8 @@ describe('SupportJsonParameterService', () => {
     const { api, service } = makeSubject([writableParentResponse(), response(document(7), 200, '"7"')]);
 
     await expect(service.writeJsonParameter(writeRequest({ ifMatch: '"7"' }, changedSchemaId))).rejects.toMatchObject({
-      status: 409,
-      message: 'A JSON parameter schemaId cannot be changed after creation',
+      status: 422,
+      message: 'Dokumentets schema kan inte bytas efter att dokumentet har skapats.',
     });
 
     expect(api.getCalls).toHaveLength(2);
@@ -267,8 +267,8 @@ describe('SupportJsonParameterService', () => {
     const { api, service } = makeSubject([response({ ...parentErrand(10), status }, 200, '"10"')]);
 
     await expect(service.writeJsonParameter(writeRequest({ ifMatch: '"7"' }))).rejects.toMatchObject({
-      status: 409,
-      message: 'Support errand status does not allow JSON parameter changes',
+      status: 422,
+      message: expect.stringContaining('kan inte ändras'),
     });
 
     expect(api.getCalls.map(call => call.url)).toEqual([ERRAND_URL]);
@@ -600,7 +600,7 @@ describe('SupportJsonParameterService', () => {
       response({ ...parentErrand(11), status: 'SOLVED' }, 200, '"11"'),
     ]);
 
-    await expect(service.writeJsonParameter(writeRequest({ ifMatch: '"7"' }))).rejects.toMatchObject({ status: 409 });
+    await expect(service.writeJsonParameter(writeRequest({ ifMatch: '"7"' }))).rejects.toMatchObject({ status: 422 });
     expect(api.getCalls.map(call => call.url)).toEqual([ERRAND_URL, DOCUMENT_URL, SCHEMA_URL, ERRAND_URL]);
     expect(api.putCalls).toHaveLength(0);
   });
@@ -614,8 +614,8 @@ describe('SupportJsonParameterService', () => {
     ]);
 
     await expect(service.writeJsonParameter(writeRequest({ ifMatch: '"7"' }))).rejects.toMatchObject({
-      status: 409,
-      message: 'Support errand status does not allow JSON parameter changes',
+      status: 422,
+      message: expect.stringContaining('kan inte ändras'),
     });
     expect(api.getCalls.map(call => call.url)).toEqual([ERRAND_URL, DOCUMENT_URL, SCHEMA_URL, ERRAND_URL]);
     expect(api.putCalls).toHaveLength(0);
@@ -731,14 +731,14 @@ describe('server-owned values and completion locks', () => {
     await expect(
       subject(locked).service.writeJsonParameter(writeRequest({ ifMatch: '"7"' }, SCHEMA_ID, { assessment: 'b', completed: 'yes' })),
     ).rejects.toMatchObject({
-      status: 409,
-      message: 'This investigation document is completed and locked; unlock it before changing it',
+      status: 422,
+      message: 'Dokumentet är markerat som klart och därmed låst. Lås upp det innan du ändrar det.',
     });
     await expect(
       subject(locked).service.writeJsonParameter(writeRequest({ ifMatch: '"7"' }, SCHEMA_ID, { assessment: 'b', completed: 'no' })),
     ).rejects.toMatchObject({
-      status: 409,
-      message: 'Unlocking a completed investigation document may not change it',
+      status: 422,
+      message: 'När dokumentet låses upp kan inget annat i det ändras samtidigt.',
     });
 
     const { api, service } = subject(locked);
@@ -753,7 +753,7 @@ describe('server-owned values and completion locks', () => {
       reports: [{ fileName: 'Report_1_f0000000-0000-4000-8000-000000000001.pdf' }],
     });
     await expect(service.writeJsonParameter(writeRequest({ ifMatch: '"7"' }, SCHEMA_ID, { assessment: 'a', completed: 'no' }))).rejects.toMatchObject(
-      { status: 409 },
+      { status: 422 },
     );
     expect(api.putCalls).toHaveLength(0);
   });

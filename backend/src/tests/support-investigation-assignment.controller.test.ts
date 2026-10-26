@@ -204,7 +204,7 @@ describe('move-location', () => {
         { seenFacts: seenOf(servedErrand(lexLabels)), assignedUserId: 'south.manager', locationLabelId: 'south-unit' },
         mockRes(),
       ),
-    ).rejects.toMatchObject({ status: 409, message: expect.stringContaining('LEX') });
+    ).rejects.toMatchObject({ status: 422, message: expect.stringContaining('LEX') });
     expect(stubs.patch).not.toHaveBeenCalled();
   });
 

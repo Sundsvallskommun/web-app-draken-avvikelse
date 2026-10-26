@@ -30,7 +30,7 @@ export const buildSupportServiceNote = (body: string, user: Pick<User, 'name'>, 
  * service note from a comment - this rule has to live here.
  */
 export function assertCanWriteSupportServiceNote(errand: Pick<Errand, 'status' | 'assignedUserId'>, user: Pick<User, 'username'>): void {
-  assertSupportErrandWritable(errand, 'service notes');
+  assertSupportErrandWritable(errand);
   const handler = errand.assignedUserId?.trim().toLowerCase();
   const writer = user.username?.trim().toLowerCase();
   if (!handler || handler !== writer) throw new HttpException(403, 'Endast ärendets handläggare kan skriva tjänsteanteckningar.');

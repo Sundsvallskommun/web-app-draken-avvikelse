@@ -20,7 +20,7 @@ import {
   getErrandVersion,
   resolveSupportErrandPhaseTransition,
 } from '@/services/support-errand.service';
-import { withErrandFacts } from '@/services/support-errand-facts';
+import { ERRAND_CHANGED_ELSEWHERE_MESSAGE, withErrandFacts } from '@/services/support-errand-facts';
 import { indexLabelPathsById } from '@/services/support-errand-label-paths';
 import {
   assertHslAnalysisFinishedBeforeClose,
@@ -119,7 +119,7 @@ export class SupportPhaseController {
       ),
     ]);
     if ((data.expectedActivePhaseId ?? undefined) !== getActiveErrandPhaseId(currentErrand.data)) {
-      throw new HttpException(409, 'Support errand phase has changed since it was loaded');
+      throw new HttpException(409, ERRAND_CHANGED_ELSEWHERE_MESSAGE);
     }
 
     const transition = resolveSupportErrandPhaseTransition(currentErrand.data, metadata.data.phases, data.transitionId);

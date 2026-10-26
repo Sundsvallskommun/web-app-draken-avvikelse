@@ -956,10 +956,10 @@ export class SupportErrandController {
     }
     if (owner !== 'investigation') return;
     if (classificationFieldsRequested) {
-      throw new HttpException(409, 'Use the investigation classification endpoint to update classification and labels');
+      throw new HttpException(400, 'Klassificering och etiketter sparas med utredningens kategorisering, inte med ärendets egna fält.');
     }
     if (policy && !preservesIafVofInvestigationClassificationOwnerParameter(currentErrand.parameters, data.parameters)) {
-      throw new HttpException(409, 'The investigation classification owner parameter cannot be changed through the generic errand endpoint');
+      throw new HttpException(400, 'Parametern som avgör vem som kategoriserar ärendet kan inte ändras här.');
     }
   }
 
@@ -971,7 +971,7 @@ export class SupportErrandController {
   private assertChannelUnchanged(currentErrand: SupportErrand, data: Partial<SupportErrandDto>): void {
     if (!this.investigationPolicyService.profile.reportDocument) return;
     if (data.channel === undefined || data.channel === currentErrand.channel) return;
-    throw new HttpException(409, 'The channel of this errand decides whether its report may be changed and cannot itself be changed');
+    throw new HttpException(422, 'Kanalen kan inte ändras, eftersom den avgör om rapporten får ändras.');
   }
 
   /**
@@ -1023,7 +1023,7 @@ export class SupportErrandController {
     ]);
     const currentVersion = getErrandVersion(currentErrand.data, currentErrand.headers?.etag);
     assertErrandFactsUnchanged(currentErrand.data, seenFacts, writtenFacts, labelPaths);
-    assertSupportErrandWritable(currentErrand.data, 'generic changes');
+    assertSupportErrandWritable(currentErrand.data);
     this.assertChannelUnchanged(currentErrand.data, changes);
 
     await this.assertGenericClassificationUpdateAllowed(req, currentErrand.data, changes);
@@ -1190,11 +1190,11 @@ export class SupportErrandController {
       throw new HttpException(503, 'Investigation classification ownership is temporarily unavailable');
     }
     if (classificationOwner !== 'investigation') {
-      throw new HttpException(409, 'Investigation does not own classification for this application');
+      throw new HttpException(503, 'Kategoriseringen kan inte sparas här. Kontakta support.');
     }
     const iafVofClassificationPolicy = this.investigationPolicyService.iafVofClassificationPolicy;
     if (!iafVofClassificationPolicy) {
-      throw new HttpException(409, 'Investigation classification policy is unavailable');
+      throw new HttpException(503, 'Klassificeringsreglerna är inte tillgängliga just nu. Försök igen senare eller kontakta support.');
     }
     const definition = this.investigationPolicyService.profile.documents.find(document => document.key === data.documentKey);
     if (!definition) {
@@ -1224,9 +1224,12 @@ export class SupportErrandController {
     // The classification the handler changed, as they saw it - not the errand's other labels, which the document saved
     // with it may itself have added to (a high HSL risk), and which the write below keeps as they now are.
     assertErrandFactsUnchanged(currentErrand.data, data.seenFacts, ['classification'], labelPaths);
-    assertSupportErrandWritable(currentErrand.data, 'investigation classification changes');
+    assertSupportErrandWritable(currentErrand.data);
     if (classificationDocument.etag !== data.documentETag) {
-      throw new HttpException(409, 'Investigation document has changed since classification was edited');
+      throw new HttpException(
+        409,
+        'Kategoriseringen sparades inte: någon annan har ändrat dokumentet sedan du öppnade det. Ladda om ärendet och gör om ändringen.',
+      );
     }
     const classificationOwnerSelection = resolveIafVofInvestigationClassificationOwner(iafVofClassificationPolicy, currentErrand.data);
     const classificationGroups = assertSupportInvestigationClassificationContext(
@@ -1283,7 +1286,7 @@ export class SupportErrandController {
     const currentVersion = getErrandVersion(currentErrand.data, currentErrand.headers?.etag);
     // The errand is given away from the handler the handler saw holding it.
     assertErrandFactsUnchanged(currentErrand.data, data.seenFacts, ['assignedUserId'], labelPaths);
-    assertSupportErrandAdminAssignable(currentErrand.data, 'administrator changes');
+    assertSupportErrandAdminAssignable(currentErrand.data);
 
     const body: Pick<AssignSupportErrandDto, 'assignedUserId'> = { assignedUserId: data.assignedUserId };
     const res = await this.apiService
