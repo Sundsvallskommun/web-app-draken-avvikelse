@@ -43,7 +43,6 @@ const expectDeepFrozen = (value: unknown): void => {
 describe('support investigation profiles', () => {
   it('builds one immutable avvikelse document profile, without classification policy data, for IAF and VOF alike', () => {
     expect(AVVIKELSE_INVESTIGATION_PROFILE).toMatchObject({
-      requiredSupportManagementApiTarget: 'sprint',
       documents: expectedDocuments,
       reportDocument: {
         key: 'avvikelse-plats-handelse',
@@ -111,22 +110,14 @@ describe('support investigation profiles', () => {
       ],
     };
     const profile = createSupportInvestigationProfile({
-      requiredSupportManagementApiTarget: 'stable',
       documents,
       labelFilter,
     });
 
-    expect(profile.requiredSupportManagementApiTarget).toBe('stable');
     expect(profile.labelFilter).toEqual(labelFilter);
     expect(profile.documents).not.toBe(documents);
     expect(profile.labelFilter).not.toBe(labelFilter);
     expectDeepFrozen(profile);
-  });
-
-  it('rejects an unsupported runtime transport requirement', () => {
-    expect(() => createSupportInvestigationProfile({ documents: [], requiredSupportManagementApiTarget: 'future' as 'sprint' })).toThrow(
-      'requires unsupported Support Management API target future',
-    );
   });
 
   it('rejects empty or unsafe document fields and duplicate keys', () => {

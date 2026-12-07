@@ -27,7 +27,7 @@ import {
   SUPPORTMANAGEMENT_SENDER_SMS,
 } from '@config';
 
-import { resolveSupportManagementApiTarget, resolveSupportManagementErrandSearch } from '@/config/api-config';
+import { resolveSupportManagementErrandSearch } from '@/config/api-config';
 import { findUnauthorizedHandlerRoleGroups, HANDLER_ROLES_SETTING, HandlerGroupRole, resolveHandlerGroupRoles } from '@/config/handler-group-roles';
 import { logger } from '@/utils/logger';
 
@@ -120,7 +120,6 @@ const validateEnv = () => {
   }
 
   try {
-    resolveSupportManagementApiTarget();
     resolveSupportManagementErrandSearch();
   } catch (error) {
     console.error(`\n${error instanceof Error ? error.message : 'Invalid Support Management runtime configuration'}\n`);

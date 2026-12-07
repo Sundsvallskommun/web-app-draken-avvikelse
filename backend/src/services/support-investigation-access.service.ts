@@ -8,7 +8,7 @@ import ApiService from './api.service';
 
 export type SupportErrandAccessLevel = 'LR' | 'R' | 'RW';
 
-/** The resource path the sprint /access contract names an errand's measures by. */
+/** The resource path the /access contract names an errand's measures by. */
 export const MEASURE_ACCESS_RESOURCE = 'errand/measure';
 
 interface JsonParameterAccess {
@@ -52,7 +52,7 @@ const indexedRecords = (value: unknown, identity: string): ReadonlyMap<string, R
 };
 
 /**
- * The sprint /access contract names fields by payload property and resources by path.
+ * The /access contract names fields by payload property and resources by path.
  * Only jsonParameters is interpreted here: ordinary fields and other keyed collections have
  * their own write flows. Unrelated future fields/resources do not widen document access.
  */

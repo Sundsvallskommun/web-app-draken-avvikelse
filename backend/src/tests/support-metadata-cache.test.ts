@@ -5,7 +5,7 @@ import { SUPPORT_METADATA_TTL_MS, supportMetadataCache } from '@/services/suppor
 import { mockReq, mockRes, mockUser } from './helpers/http';
 import { mockMunicipalityId, mockSupportNamespace } from './helpers/mock-data';
 
-const metadataPath = `supportmanagement-sprint/17.1/${mockMunicipalityId}/${mockSupportNamespace}/metadata`;
+const metadataPath = `supportmanagement/19.0/${mockMunicipalityId}/${mockSupportNamespace}/metadata`;
 
 /** Answers the metadata with a running number, so a test can tell a kept answer from a new one. */
 const metadataApi = () => {
@@ -42,7 +42,7 @@ describe('supportMetadataCache', () => {
     await supportMetadataCache.read(api, { url: metadataPath }, mockUser());
     await supportMetadataCache.read(
       api,
-      { url: `${mockMunicipalityId}/${mockSupportNamespace}/metadata`, baseURL: 'https://api.test.local/supportmanagement-sprint/17.1/' },
+      { url: `${mockMunicipalityId}/${mockSupportNamespace}/metadata`, baseURL: 'https://api.test.local/supportmanagement/19.0/' },
       mockUser(),
     );
 

@@ -111,8 +111,7 @@ Dessa APIer används i projektet, applikationsanvändaren i WSO2 måste prenumer
 
 | API                        | Version |
 | -------------------------- | ------: |
-| SupportManagement          |    15.2 |
-| SupportManagement (sprint) |    17.1 |
+| SupportManagement          |    19.0 |
 | AccessMapper               |     2.2 |
 | ActiveDirectory            |     2.0 |
 | Citizen                    |     3.0 |
@@ -215,23 +214,16 @@ koden ändrar inga suffix. Handläggarrollerna ger inga inloggnings- eller skriv
 `DEVELOPER_GROUP` behåller sina befintliga applikationsroller. De tre tar en grupp eller en
 kommaseparerad lista med grupper.
 
-### Support Management: stable, sprint och sökindex
+### Support Management och sökindex
 
-Utredningen kräver Support Managements sprintkontrakt, så backendmiljön väljer det uttryckligen:
+Draken anropar ordinarie Support Management, `supportmanagement/19.0`, och inget sprint-API. Versionen har allt
+utredningen bygger på: faser och arbetsflöde, åtgärder, ärendets åtkomst (`GET …/errands/{errandId}/access`),
+`X-notify` och sökindexet. Datakontraktet i `backend/src/data-contracts/supportmanagement` genereras från den.
 
-```env
-SUPPORTMANAGEMENT_API_TARGET=sprint
-```
-
-Tillåtna värden är `stable` och `sprint`. Ett okänt värde stoppar backend vid uppstart, så att en felstavad
-deploymentinställning inte tyst byter API-kontrakt. Utredningsprofilen kräver `sprint`; en felaktig
-stable-deployment annonserar därför utredningen och dess registrering som otillgängliga i stället för att
-försöka använda ett inkompatibelt API.
-
-Sprintkontraktet (`supportmanagement-sprint/17.0`) har ett sökindex för ärenden. Bara indexets count kan dela upp
-antalet per status (`GET …/errands/search/count?groupBy=status`); filter-endpointens count (`…/errands/count`) svarar
-med ett enda antal. Sidomenyns räknare frågar därför alltid indexet på sprintmålet, med ett anrop för alla
-statusgrupper, medan stable-målet frågar filter-endpointen en gång per grupp.
+Bara sökindexets count kan dela upp antalet per status (`GET …/errands/search/count?groupBy=status`);
+filter-endpointens count (`…/errands/count`) svarar med ett enda antal. Sidomenyns räknare frågar därför alltid
+indexet, med ett anrop för alla statusgrupper, och frågar filter-endpointen en gång per grupp bara när indexet inte
+kan svara.
 
 Översiktens lista svarar från indexet först när deploymenten slår på det:
 
@@ -241,17 +233,16 @@ SUPPORTMANAGEMENT_ERRAND_SEARCH=true
 
 Slå på flaggan först när API-teamet har byggt om indexet för namespacet; ärenden som skapades innan sök infördes finns
 annars inte i indexet. Tills dess räknar sidomenyn bara de ärenden som finns i indexet, så den kan visa färre än
-listan. Flaggan kräver `SUPPORTMANAGEMENT_API_TARGET=sprint` och stoppar annars backend vid uppstart.
+listan. Ett annat värde än `true` eller `false` stoppar backend vid uppstart.
 Söken matchar samma fält och på samma sätt (delsträng) som filtret gjorde. Filter-endpointen svarar fortfarande när
 indexet inte kan svara likadant: när sökklustret är nere (503), när frågan blir längre än indexets 2000 tecken, när
 en vald etikett saknas i metadatan och för Mina ärenden hos MAS/MAR, vars handläggarparameter indexet inte kan matcha. Ett sök som indexet ger upp efter tio sekunder (504) visas som ett fel.
 
 Drakens ärende-, handläggar- och statuskommandon kräver en exakt stark `If-Match` och skickar samma
-version vidare till Support Management. Den 2 september 2026 verifierades de publicerade OpenAPI-kontrakten för både
-`supportmanagement/15.1` och `supportmanagement-sprint/15.1`: båda deklarerar `If-Match`, svaren 409/412 och
-versionsfält på ärenden och JSON Parameters. Därmed använder stable- och sprintdeploymenterna samma atomiska
-skrivkontrakt utan en svag kompatibilitetsväg i Draken. Kontrollera kontrakten på nytt när någon prenumeration byter
-version; Drakens förkontroll av version och status ersätter inte atomisk versionskontroll i upstream.
+version vidare till Support Management. Den 7 december 2026 verifierades det publicerade OpenAPI-kontraktet för
+`supportmanagement/19.0`: det deklarerar `If-Match` och svaren 409/412 på ärendet, dess parametrar och JSON
+Parameters, och `If-Match` och 412 på åtgärderna. Kontrollera kontraktet på nytt när prenumerationen byter version;
+Drakens förkontroll av version och status ersätter inte atomisk versionskontroll i upstream.
 
 Statuskommandot validerar klientens källstatus och version mot ett färskt ärende samt målstatusen mot live metadata.
 Support Management 15.1 exponerar däremot ingen source→target-graf eller exekveringsroute för statusövergångar, så
@@ -374,7 +365,7 @@ in i README:n. Projektet ingår inte i CI.
 ### Behörigheter för utredningsdokument
 
 Utrednings- och beslutsdokumentens rättigheter hämtas per användare och ärende från
-Support Management Sprint 16.0, `GET /{municipalityId}/{namespace}/errands/{errandId}/access`.
+Support Management 19.0, `GET /{municipalityId}/{namespace}/errands/{errandId}/access`.
 Backend erbjuder projektionen som `GET /supporterrands/{errandId}/investigation-access`.
 Den globala utredningsprofilen beskriver dokument och scheman; den innehåller inga behörigheter.
 
@@ -396,8 +387,8 @@ för osparade ändringar gäller även dolda utkast. Utkast sparas inte över om
 inte med till en annan användare eller ett annat ärende.
 
 `SUPPORT_INVESTIGATION_DOCUMENT_GROUPS` används inte längre. AD-grupper, roller och dokumentgrants
-administreras i AccessMapper och Support Management. Utredningen kräver sprint-API:t även för access;
-en deployment utan detta kontrakt ska inte falla tillbaka till env-baserade skrivrättigheter.
+administreras i AccessMapper och Support Management. Utredningen kräver `/access` från Support Management;
+Draken faller aldrig tillbaka till env-baserade skrivrättigheter.
 Kategoriseringen skriver vanliga ärendefält och behåller `canEditSupportManagement` utöver
 skrivrätten till ägardokumentet. Dokumentredigerare utan kategoriseringsrätt får ändra dokumentet
 när den befintliga kategoriseringen är giltig. Ändringar av lagrum som skulle kräva omklassificering
@@ -450,8 +441,7 @@ Notiserna kommer från Support Managements prenumerationsmodell.
   kvittenser, prenumeranten som skapas vid första besöket, rapportens bokföring runt bilagan, faserna
   ett ärende passerar när det stängs från en tidigare fas. Avvikelsens labels `RISK/HIGH_HSL`, `ANALYSIS/HSL_STARTED` och
   `ANALYSIS/VC_COMMENT_HSL` är aldrig tysta, eftersom prenumerationsprofilerna aviserar från dem. BFF:en skickar då
-  `X-notify: false` (`notifySubscribers: false` i `ApiService`). Support Management läser headern från
-  17.0 (`SUPPORTMANAGEMENT_API_TARGET=sprint`); äldre versioner ignorerar den. Ändringar användaren själv gör ska aldrig vara tysta.
+  `X-notify: false` (`notifySubscribers: false` i `ApiService`). Support Management 19.0 läser headern. Ändringar användaren själv gör ska aldrig vara tysta.
 - **E-post och SMS väljer användaren själv.** Användarmenyn har valet **Notiser**, där
   användaren kryssar i om notiserna också ska komma med e-post eller SMS. Valet lagras som kanaler på
   användarens prenumerant i Support Management (`GET`/`PATCH /supportsubscribers/me`),

@@ -30,14 +30,12 @@ export interface SupportErrandPaging {
 
 interface SupportErrandListingDependencies {
   readonly apiService: Pick<ApiService, 'get'>;
-  /** The Support Management service and version the requests go to, e.g. `supportmanagement-sprint/17.0`. */
+  /** The Support Management service and version the requests go to, e.g. `supportmanagement/19.0`. */
   readonly service: string;
   readonly namespace: string | undefined;
   readonly labelFilterProfile: SupportManagementLabelFilterProfile | undefined;
   /** Whether the list answers from the search index, see `resolveSupportManagementErrandSearch`. */
   readonly errandSearch: boolean;
-  /** Whether the status counts answer from the search index, see `hasSupportManagementErrandSearch`. */
-  readonly countSearch: boolean;
 }
 
 /** What a request's label criteria ask for, read once and answered by either endpoint. */
@@ -132,9 +130,8 @@ export class SupportErrandListingService {
     user: User,
   ): Promise<number[]> {
     const criteriaWithoutStatus: ErrandFilterInput = { ...criteria, status: undefined };
-    const { countSearch } = this.dependencies;
-    const labels = await this.readLabelCriteria(municipalityId, criteriaWithoutStatus, user, countSearch);
-    const searchQuery = this.searchQueryFor(criteriaWithoutStatus, labels, countSearch);
+    const labels = await this.readLabelCriteria(municipalityId, criteriaWithoutStatus, user, true);
+    const searchQuery = this.searchQueryFor(criteriaWithoutStatus, labels, true);
     if (searchQuery !== undefined) {
       const parameters = new URLSearchParams({ groupBy: 'status' });
       if (searchQuery) parameters.set('query', searchQuery);

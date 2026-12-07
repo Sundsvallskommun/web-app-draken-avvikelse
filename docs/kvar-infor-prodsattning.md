@@ -9,12 +9,14 @@ och skriv i den berörda README:n vad som gjordes och när, som scheman och mall
       Support Managements ordinarie version har allt som Draken i dag hämtar från sprint: faser och arbetsflöde,
       åtgärder, ärendets åtkomst (`GET …/errands/{errandId}/access`), `X-notify` och sökindexet med
       `…/errands/search/count?groupBy=status`. Därefter:
-  - [ ] peka `supportmanagement` i `backend/src/config/api-config.ts` på den versionen och generera om
-        `data-contracts` från den (`yarn generate:datacontracts`);
-  - [ ] ta bort `supportmanagement-sprint`, `SUPPORTMANAGEMENT_API_TARGET` och valet mellan stable och sprint:
+  - [x] peka `supportmanagement` i `backend/src/config/api-config.ts` på den versionen och generera om
+        `data-contracts` från den (`yarn generate:datacontracts`); gjort 7 december 2026 med version 19.0;
+  - [x] ta bort `supportmanagement-sprint`, `SUPPORTMANAGEMENT_API_TARGET` och valet mellan stable och sprint:
         `resolveSupportManagementApiTarget`, `hasSupportManagementErrandSearch` och utredningsprofilens
         `requiredSupportManagementApiTarget`, med tester;
-  - [ ] uppdatera env-exemplen, README:n och CLAUDE.md;
+  - [x] uppdatera env-exemplen, README:n och CLAUDE.md;
+  - [ ] prenumerera applikationen på `supportmanagement/19.0` i WSO2, i test och produktion;
+  - [ ] ta bort `SUPPORTMANAGEMENT_API_TARGET` ur deploymenternas miljö, där den inte längre läses;
   - [ ] säg upp applikationens prenumeration på sprint-API:t i WSO2.
 - [ ] **Sökindexet.** Sidomenyns räknare läser sökindexet. Be API-teamet bygga om indexet för
       `HEALTHCAREDEVIATIONIAF` och `HEALTHCAREDEVIATIONVOF` i produktion, annars räknas inte ärenden som skapades

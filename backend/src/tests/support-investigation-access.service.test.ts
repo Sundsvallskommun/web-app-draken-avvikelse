@@ -9,7 +9,7 @@ const documentKeys = ['utredning-hsl', 'utredning-sol-lss', 'beslut-sol-lss'];
 const setup = (data: unknown = mockErrandAccess()) => {
   const api = new ApiService();
   const get = vi.spyOn(api, 'get').mockResolvedValue({ data, status: 200, message: 'success' });
-  const service = new SupportInvestigationAccessService({ apiService: api, namespace: 'IAF', service: 'supportmanagement-sprint/16.0' });
+  const service = new SupportInvestigationAccessService({ apiService: api, namespace: 'IAF', service: 'supportmanagement/19.0' });
   const read = () => service.getDocumentAccess(mockUser(), '2281', 'errand-1', documentKeys);
   return { get, service, read };
 };
@@ -21,7 +21,7 @@ describe('SupportInvestigationAccessService', () => {
     const { service, get } = setup({ level: 'LR', fields: [{ field: 'id', level: 'R' }], resources: [] });
 
     await expect(service.getErrandLevel(mockUser(), '2281', 'errand-1')).resolves.toBe('LR');
-    expect(get).toHaveBeenCalledWith(expect.objectContaining({ url: 'supportmanagement-sprint/16.0/2281/IAF/errands/errand-1/access' }), mockUser());
+    expect(get).toHaveBeenCalledWith(expect.objectContaining({ url: 'supportmanagement/19.0/2281/IAF/errands/errand-1/access' }), mockUser());
   });
 
   it('fails closed on an errand level it does not know', async () => {
@@ -39,7 +39,7 @@ describe('SupportInvestigationAccessService', () => {
     });
     expect(get).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: 'supportmanagement-sprint/16.0/2281/IAF/errands/errand-1/access',
+        url: 'supportmanagement/19.0/2281/IAF/errands/errand-1/access',
         mapUnauthorizedToForbidden: true,
         timeout: 10_000,
       }),

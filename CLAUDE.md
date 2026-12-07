@@ -52,8 +52,7 @@ the handler fields, the next step, the decision tab and so on - and leave out wh
   selector groups by those roles; the handover steps require a role of their assignee, and the roles decide who
   registers and who follows up measures. The backend refuses to start without the setting.
 - **The runtime profile.** The BFF serves one investigation profile (`AVVIKELSE_INVESTIGATION_PROFILE`). Its state
-  is `active`, or `unavailable` when the namespace is missing or the deployment is not on the Support Management
-  sprint API target the profile requires; protected writes then fail closed.
+  is `active`, or `unavailable` when the namespace is missing; protected writes then fail closed.
 
 ## Development Commands
 
@@ -169,7 +168,7 @@ config/appconfig.tsx  # Application name and the related-reports test toggle
 
 The backend acts as a BFF (Backend For Frontend), consuming Sundsvall municipal APIs via WSO2 API Gateway:
 
-- SupportManagement (stable and sprint) - the errands, their documents, measures and notifications
+- SupportManagement (19.0) - the errands, their documents, measures and notifications
 - AccessMapper - document access and the places a manager has
 - ActiveDirectory, Employee - User/staff management
 - Citizen, Party, LegalEntity - Person/organization data

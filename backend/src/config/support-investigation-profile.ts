@@ -7,7 +7,6 @@ import {
   SupportManagementLabelFilterProfileDto,
 } from '@/dtos/support-investigation-profile.dto';
 
-import { SUPPORT_MANAGEMENT_API_TARGETS, SupportManagementApiTarget } from './api-config';
 import { DRAKEN_REGISTRATION_CHANNEL } from './support-errand-channels';
 
 /**
@@ -21,7 +20,6 @@ export interface SupportInvestigationHandlerParameter {
 }
 
 export interface SupportInvestigationProfile extends SupportInvestigationProfileDto {
-  readonly requiredSupportManagementApiTarget?: SupportManagementApiTarget;
   readonly labelFilter?: SupportManagementLabelFilterProfileDto;
   readonly handlerParameters?: readonly SupportInvestigationHandlerParameter[];
   /**
@@ -33,7 +31,6 @@ export interface SupportInvestigationProfile extends SupportInvestigationProfile
 
 export type SupportInvestigationProfileInput = SupportInvestigationProfileDto &
   Readonly<{
-    requiredSupportManagementApiTarget?: SupportManagementApiTarget;
     labelFilter?: SupportManagementLabelFilterProfileDto;
     handlerParameters?: readonly SupportInvestigationHandlerParameter[];
     assigneeFollowsErrand?: boolean;
@@ -69,18 +66,11 @@ const requireProfileChoice = <T extends string>(value: T | undefined, choices: r
 };
 
 /**
- * Canonical owner for static investigation documents and transport requirements.
+ * Canonical owner for static investigation documents.
  * Application-specific classification behavior deliberately lives outside this
  * generic profile.
  */
 export const createSupportInvestigationProfile = (profile: SupportInvestigationProfileInput): SupportInvestigationProfile => {
-  const requiredSupportManagementApiTarget = profile.requiredSupportManagementApiTarget;
-  if (
-    requiredSupportManagementApiTarget !== undefined &&
-    !(SUPPORT_MANAGEMENT_API_TARGETS as readonly string[]).includes(requiredSupportManagementApiTarget)
-  ) {
-    throw new Error(`Support investigation profile requires unsupported Support Management API target ${requiredSupportManagementApiTarget}`);
-  }
   const documentKeys = new Set<string>();
   const documents = profile.documents.map((document, index) => {
     const placement = requireProfileChoice(document.placement, SUPPORT_INVESTIGATION_DOCUMENT_PLACEMENTS, `documents[${index}].placement`);
@@ -123,7 +113,6 @@ export const createSupportInvestigationProfile = (profile: SupportInvestigationP
 
   return Object.freeze({
     documents: frozenDocuments,
-    ...(requiredSupportManagementApiTarget ? { requiredSupportManagementApiTarget } : {}),
     ...(labelFilter ? { labelFilter } : {}),
     ...(reportDocument ? { reportDocument } : {}),
     ...(handlerParameters ? { handlerParameters } : {}),
@@ -169,7 +158,6 @@ const createReportDocument = (
  * only in their Support Management namespace and AD groups, never in what the investigation is.
  */
 const avvikelseInvestigationProfile = {
-  requiredSupportManagementApiTarget: 'sprint',
   // MAS/MAR record themselves on an errand beside its assignee, in the parameter the MAS/MAR select writes, and
   // find it under Mina ärenden.
   handlerParameters: [{ key: 'masMarHandler', roleKey: 'mas-mar' }],

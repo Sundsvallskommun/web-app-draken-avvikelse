@@ -6,7 +6,7 @@ import { type JsonParameterWritePreconditions, SupportJsonParameterService } fro
 
 import { mockUser } from './helpers/http';
 
-const SUPPORT_MANAGEMENT_SERVICE = 'supportmanagement-sprint/14.14';
+const SUPPORT_MANAGEMENT_SERVICE = 'supportmanagement/19.0';
 const JSON_SCHEMA_SERVICE = 'jsonschema/1.0';
 const MUNICIPALITY_ID = '2281';
 const NAMESPACE = 'MY_NAMESPACE';

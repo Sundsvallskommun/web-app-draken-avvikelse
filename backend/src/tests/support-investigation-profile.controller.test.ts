@@ -58,7 +58,7 @@ describe('errand-scoped investigation access', () => {
     expect(response.headers['Cache-Control']).toBe('no-store');
   });
 
-  it('does not call the sprint access API for a profile without documents', async () => {
+  it('does not call the access API for a profile without documents', async () => {
     const policy = new SupportInvestigationPolicyService(createSupportInvestigationProfile({ documents: [] }), 'support');
     const access = new SupportInvestigationAccessService();
     const get = vi.spyOn(access, 'getDocumentAccess');

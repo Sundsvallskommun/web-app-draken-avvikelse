@@ -1,5 +1,4 @@
 import { SUPPORTMANAGEMENT_NAMESPACE } from '@/config';
-import { resolveSupportManagementApiTarget, SupportManagementApiTarget } from '@/config/api-config';
 import {
   IafVofInvestigationClassificationPolicy,
   resolveIafVofInvestigationClassificationPolicy,
@@ -28,32 +27,17 @@ type SupportInvestigationRuntimeState = Exclude<SupportInvestigationState, 'inac
 export class SupportInvestigationPolicyService {
   private readonly configuredProfile: SupportInvestigationProfile;
   private readonly namespace: string | undefined;
-  private readonly supportManagementApiTarget: SupportManagementApiTarget;
   private readonly resolvedIafVofClassificationPolicy: IafVofInvestigationClassificationPolicy | undefined;
 
-  constructor(
-    configuredProfile: SupportInvestigationProfile = AVVIKELSE_INVESTIGATION_PROFILE,
-    namespace = SUPPORTMANAGEMENT_NAMESPACE,
-    supportManagementApiTarget = resolveSupportManagementApiTarget(),
-  ) {
+  constructor(configuredProfile: SupportInvestigationProfile = AVVIKELSE_INVESTIGATION_PROFILE, namespace = SUPPORTMANAGEMENT_NAMESPACE) {
     this.configuredProfile = configuredProfile;
     this.namespace = namespace;
-    this.supportManagementApiTarget = supportManagementApiTarget;
     this.resolvedIafVofClassificationPolicy = resolveIafVofInvestigationClassificationPolicy(configuredProfile);
   }
 
-  /**
-   * The investigation is active wherever the deployment can serve it: a namespace to keep its documents in,
-   * on the Support Management API the profile is built against.
-   */
+  /** The investigation is active wherever the deployment can serve it: a namespace to keep its documents in. */
   async getState(): Promise<SupportInvestigationRuntimeState> {
     if (!this.namespace?.trim()) return 'unavailable';
-    if (
-      this.configuredProfile.requiredSupportManagementApiTarget &&
-      this.configuredProfile.requiredSupportManagementApiTarget !== this.supportManagementApiTarget
-    ) {
-      return 'unavailable';
-    }
     return 'active';
   }
 

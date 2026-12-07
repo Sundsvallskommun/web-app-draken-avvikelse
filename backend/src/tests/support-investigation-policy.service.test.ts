@@ -32,16 +32,16 @@ describe('SupportInvestigationPolicyService', () => {
     await expect(new SupportInvestigationPolicyService(profile, namespace).getState()).resolves.toBe('unavailable');
   });
 
-  it('activates the avvikelse investigation on its declared Support Management API target', async () => {
-    const service = new SupportInvestigationPolicyService(AVVIKELSE_INVESTIGATION_PROFILE, 'HEALTHCAREDEVIATIONVOF', 'sprint');
+  it('activates the avvikelse investigation wherever it has a namespace', async () => {
+    const service = new SupportInvestigationPolicyService(AVVIKELSE_INVESTIGATION_PROFILE, 'HEALTHCAREDEVIATIONVOF');
 
     await expect(service.getState()).resolves.toBe('active');
     await expect(service.getRegistrationState()).resolves.toBe('enabled');
     await expect(service.getRuntimeProfile()).resolves.toMatchObject({ state: 'active', registration: { mode: 'enabled', form: true } });
   });
 
-  it('fails the avvikelse investigation closed on a Support Management API target it is not built against', async () => {
-    const service = new SupportInvestigationPolicyService(AVVIKELSE_INVESTIGATION_PROFILE, 'support', 'stable');
+  it('fails the avvikelse investigation closed without a namespace', async () => {
+    const service = new SupportInvestigationPolicyService(AVVIKELSE_INVESTIGATION_PROFILE, '');
 
     await expect(service.getState()).resolves.toBe('unavailable');
     await expect(service.getRegistrationState()).resolves.toBe('unavailable');
@@ -62,7 +62,7 @@ describe('SupportInvestigationPolicyService', () => {
   });
 
   it('never names the deployment in the runtime profile', async () => {
-    const runtime = await new SupportInvestigationPolicyService(AVVIKELSE_INVESTIGATION_PROFILE, 'support', 'sprint').getRuntimeProfile();
+    const runtime = await new SupportInvestigationPolicyService(AVVIKELSE_INVESTIGATION_PROFILE, 'support').getRuntimeProfile();
     expect(runtime).not.toHaveProperty('application');
   });
 
